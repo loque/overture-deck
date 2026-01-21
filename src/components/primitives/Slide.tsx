@@ -1,6 +1,6 @@
 import { type HTMLAttributes, type ReactNode } from "react";
 
-type SlideProps = HTMLAttributes<HTMLElement> & {
+export type SlideProps = HTMLAttributes<HTMLElement> & {
   id: string;
   children?: ReactNode;
 };
