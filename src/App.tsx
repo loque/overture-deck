@@ -2,6 +2,7 @@ import { Route, Routes } from "react-router-dom";
 
 import { Deck } from "./components/primitives/Deck";
 import { Slide } from "./components/primitives/Slide";
+import { Step } from "./components/primitives/Step";
 import { useReactRouterAdapter } from "./router/react-router";
 
 function DeckRoute() {
@@ -19,6 +20,12 @@ function DeckRoute() {
         <div>
           <h1>Architecture</h1>
           <p>Headless engine, composable UI, predictable state.</p>
+          <Step>
+            <p>Step 1: derive deck state from the URL.</p>
+          </Step>
+          <Step>
+            <p>Step 2: render declarative steps by index.</p>
+          </Step>
         </div>
       </Slide>
       <Slide id="next-steps">
