@@ -5,9 +5,14 @@ import {
   type ReactNode,
   isValidElement,
   useRef,
+  useState,
 } from "react";
 
-import { DeckContext, type DeckState } from "../../core/deck";
+import {
+  DeckContext,
+  type DeckDirection,
+  type DeckState,
+} from "../../core/deck";
 import type { DeckLocation, DeckRouterAdapter } from "../../router/types";
 import { Slide, type SlideProps } from "./Slide";
 
@@ -164,6 +169,12 @@ function getSlideStepCount(
   return normalizedCount;
 }
 
+function getDefaultDirection(): DeckDirection {
+  const defaultDirection: DeckDirection = "forward";
+
+  return defaultDirection;
+}
+
 function getCurrentLocation(
   activeSlideId: string,
   step: number,
@@ -268,6 +279,9 @@ export function Deck({ children, router, ...props }: DeckProps) {
   const activeSlide =
     activeSlideIndex >= 0 ? slides[activeSlideIndex].element : null;
   const stepCountsRef = useRef<SlideStepCounts>(new Map());
+  const [direction, setDirection] = useState<DeckDirection>(
+    getDefaultDirection(),
+  );
 
   function registerSlideSteps(slideId: string, stepCount: number): void {
     const normalizedCount = normalizeStepCount(stepCount);
@@ -297,6 +311,7 @@ export function Deck({ children, router, ...props }: DeckProps) {
       return;
     }
 
+    setDirection("forward");
     router.navigate(nextLocation);
   }
 
@@ -322,6 +337,7 @@ export function Deck({ children, router, ...props }: DeckProps) {
       return;
     }
 
+    setDirection("backward");
     router.navigate(previousLocation);
   }
 
@@ -331,6 +347,7 @@ export function Deck({ children, router, ...props }: DeckProps) {
     activeSlideIndex,
     step: location.step,
     mode: location.mode,
+    direction,
     registerSlideSteps,
     goToNext,
     goToPrevious,
