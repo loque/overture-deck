@@ -13,6 +13,7 @@ import {
   type DeckDirection,
   type DeckState,
 } from "../../core/deck";
+import { NotesRegistryContext, type NotesRegistry } from "../../core/notes";
 import { useBroadcast } from "../../hooks/useBroadcast";
 import type {
   DeckLocation,
@@ -33,6 +34,7 @@ type SlideRegistration = {
 };
 
 type SlideStepCounts = Map<string, number>;
+type SlideNotes = Map<string, ReactNode | null>;
 
 function DeckBroadcast() {
   useBroadcast();
@@ -100,6 +102,12 @@ function resolveLocation(router?: DeckRouterAdapter): DeckLocation {
   const location = router.getLocation();
 
   return location;
+}
+
+function getNextNotesVersion(previous: number): number {
+  const nextVersion = previous + 1;
+
+  return nextVersion;
 }
 
 function getSlideIds(slides: SlideRegistration[]): string[] {
@@ -336,6 +344,8 @@ export function Deck({ children, router, ...props }: DeckProps) {
   const activeSlide =
     activeSlideIndex >= 0 ? slides[activeSlideIndex].element : null;
   const stepCountsRef = useRef<SlideStepCounts>(new Map());
+  const notesRef = useRef<SlideNotes>(new Map());
+  const [, setNotesVersion] = useState(0);
   const [direction, setDirection] = useState<DeckDirection>(
     getDefaultDirection(),
   );
@@ -344,6 +354,19 @@ export function Deck({ children, router, ...props }: DeckProps) {
     const normalizedCount = normalizeStepCount(stepCount);
 
     stepCountsRef.current.set(slideId, normalizedCount);
+  }
+
+  function registerSlideNotes(slideId: string, notes: ReactNode | null): void {
+    notesRef.current.set(slideId, notes);
+    setNotesVersion(getNextNotesVersion);
+  }
+
+  function getSlideNotes(slideId: string): ReactNode | null {
+    const storedNotes = notesRef.current.get(slideId);
+    const hasNotes = storedNotes !== undefined;
+    const resolvedNotes = hasNotes ? storedNotes : null;
+
+    return resolvedNotes;
   }
 
   function goToNext(): void {
@@ -441,13 +464,20 @@ export function Deck({ children, router, ...props }: DeckProps) {
     navigateTo,
   };
 
+  const notesRegistry: NotesRegistry = {
+    registerNotes: registerSlideNotes,
+    getNotes: getSlideNotes,
+  };
+
   const content = (
-    <DeckContext.Provider value={deckState}>
-      <DeckBroadcast />
-      <div data-overture-deck="deck" {...props}>
-        {activeSlide}
-      </div>
-    </DeckContext.Provider>
+    <NotesRegistryContext.Provider value={notesRegistry}>
+      <DeckContext.Provider value={deckState}>
+        <DeckBroadcast />
+        <div data-overture-deck="deck" {...props}>
+          {activeSlide}
+        </div>
+      </DeckContext.Provider>
+    </NotesRegistryContext.Provider>
   );
 
   return content;
