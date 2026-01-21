@@ -1,4 +1,4 @@
-# overture-deck
+# Overture Deck
 
 Local scripts:
 
