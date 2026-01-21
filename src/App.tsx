@@ -7,8 +7,10 @@ import { SpeakerNotes } from "./components/primitives/SpeakerNotes";
 import { Step } from "./components/primitives/Step";
 import { Button } from "@/components/ui/button";
 import { DeckFrame } from "./components/theme-default/DeckFrame";
+import { FloatingToolbar } from "./components/theme-default/FloatingToolbar";
 import { PresenterLayout } from "./components/theme-default/PresenterLayout";
 import { SlideFrame } from "./components/theme-default/SlideFrame";
+import { useDeckKeyboardNavigation } from "./hooks/useDeckKeyboardNavigation";
 import { usePresenter } from "./hooks/usePresenter";
 import { PrintRoute } from "./print/PrintRoute";
 import { useReactRouterAdapter } from "./router/react-router";
@@ -74,18 +76,29 @@ function PresenterOverlay() {
   return content;
 }
 
+function DeckControlsOverlay() {
+  useDeckKeyboardNavigation({ enabled: true });
+
+  const content = <FloatingToolbar />;
+
+  return content;
+}
+
 function DeckRoute() {
   const router = useReactRouterAdapter();
   const slides = getDeckSlides();
 
   const presenterOverlay = <PresenterOverlay />;
+  const controlsOverlay = <DeckControlsOverlay />;
+  const overlays = (
+    <>
+      {controlsOverlay}
+      {presenterOverlay}
+    </>
+  );
   const content = (
     <DeckFrame className="bg-slate-950 text-slate-50">
-      <Deck
-        router={router}
-        className="min-h-screen"
-        overlays={presenterOverlay}
-      >
+      <Deck router={router} className="min-h-screen" overlays={overlays}>
         {slides}
       </Deck>
     </DeckFrame>
