@@ -4,6 +4,7 @@ import { Deck } from "./components/primitives/Deck";
 import { Slide } from "./components/primitives/Slide";
 import { SpeakerNotes } from "./components/primitives/SpeakerNotes";
 import { Step } from "./components/primitives/Step";
+import { Button } from "@/components/ui/button";
 import { CurrentSlideDisplay } from "./components/presenter/CurrentSlideDisplay";
 import { NextSlideDisplay } from "./components/presenter/NextSlideDisplay";
 import { PresenterControls } from "./components/presenter/PresenterControls";
@@ -56,6 +57,7 @@ function DeckRoute() {
         <div>
           <h1>Overture Deck</h1>
           <p>Welcome to the intro slide.</p>
+          <Button type="button">Primary action</Button>
           <SpeakerNotes>
             <p>Welcome everyone. Quick overview of what Overture solves.</p>
           </SpeakerNotes>
