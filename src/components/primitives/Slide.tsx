@@ -1,4 +1,4 @@
-import { type HTMLAttributes, type ReactNode, useRef } from "react";
+import { type HTMLAttributes, type ReactNode } from "react";
 
 import { StepRegistryContext, type StepRegistry } from "../../core/steps";
 
@@ -8,9 +8,7 @@ export type SlideProps = HTMLAttributes<HTMLElement> & {
 };
 
 export function Slide({ id, children, ...props }: SlideProps) {
-  const stepCounter = useRef(0);
-
-  stepCounter.current = 0;
+  const stepCounter = { current: 0 };
 
   function allocateStepIndex(): number {
     const nextIndex = stepCounter.current + 1;
