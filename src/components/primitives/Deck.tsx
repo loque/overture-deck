@@ -11,6 +11,7 @@ import {
 import {
   DeckContext,
   type DeckDirection,
+  type DeckSlide,
   type DeckState,
 } from "../../core/deck";
 import { NotesRegistryContext, type NotesRegistry } from "../../core/notes";
@@ -33,12 +34,7 @@ import { Slide, type SlideProps } from "./Slide";
 type DeckProps = HTMLAttributes<HTMLDivElement> & {
   children?: ReactNode;
   router?: DeckRouterAdapter;
-};
-
-type SlideRegistration = {
-  id: string;
-  element: ReactElement;
-  index: number;
+  overlays?: ReactNode;
 };
 
 type SlideStepCounts = Map<string, number>;
@@ -56,8 +52,8 @@ function isSlideElement(child: ReactNode): child is ReactElement<SlideProps> {
   return isSlide;
 }
 
-function collectSlides(children: ReactNode): SlideRegistration[] {
-  const slideRegistry: SlideRegistration[] = [];
+function collectSlides(children: ReactNode): DeckSlide[] {
+  const slideRegistry: DeckSlide[] = [];
   const seenIds = new Set<string>();
   const childArray = Children.toArray(children);
 
@@ -118,7 +114,7 @@ function getNextNotesVersion(previous: number): number {
   return nextVersion;
 }
 
-function getSlideIds(slides: SlideRegistration[]): string[] {
+function getSlideIds(slides: DeckSlide[]): string[] {
   const slideIds: string[] = [];
 
   for (const slide of slides) {
@@ -128,7 +124,7 @@ function getSlideIds(slides: SlideRegistration[]): string[] {
   return slideIds;
 }
 
-function getFallbackSlideId(slides: SlideRegistration[]): string {
+function getFallbackSlideId(slides: DeckSlide[]): string {
   if (slides.length === 0) {
     return "";
   }
@@ -140,7 +136,7 @@ function getFallbackSlideId(slides: SlideRegistration[]): string {
 
 function resolveActiveSlideId(
   requestedSlideId: string,
-  slides: SlideRegistration[],
+  slides: DeckSlide[],
 ): string {
   if (requestedSlideId.length === 0) {
     const fallbackSlideId = getFallbackSlideId(slides);
@@ -161,7 +157,7 @@ function resolveActiveSlideId(
 
 function resolveActiveSlideIndex(
   activeSlideId: string,
-  slides: SlideRegistration[],
+  slides: DeckSlide[],
 ): number {
   let slideIndex = 0;
 
@@ -347,7 +343,7 @@ function getPreviousLocation(
   return fallbackLocation;
 }
 
-export function Deck({ children, router, ...props }: DeckProps) {
+export function Deck({ children, router, overlays, ...props }: DeckProps) {
   const slides = collectSlides(children);
   const location = resolveLocation(router);
   const slideIds = getSlideIds(slides);
@@ -496,6 +492,7 @@ export function Deck({ children, router, ...props }: DeckProps) {
   }
 
   const deckState: DeckState = {
+    slides,
     slideIds,
     activeSlideId,
     activeSlideIndex,
@@ -523,6 +520,7 @@ export function Deck({ children, router, ...props }: DeckProps) {
         <DeckBroadcast />
         <div data-overture-deck="deck" {...props}>
           {activeSlide}
+          {overlays}
         </div>
       </DeckContext.Provider>
     </NotesRegistryContext.Provider>

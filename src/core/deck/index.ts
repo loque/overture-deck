@@ -1,4 +1,4 @@
-import { createContext } from "react";
+import { type ReactElement, createContext } from "react";
 
 import type {
   DeckLocation,
@@ -9,7 +9,14 @@ import type { DeckTimerState } from "../timer";
 
 export type DeckDirection = "forward" | "backward";
 
+export type DeckSlide = {
+  id: string;
+  element: ReactElement;
+  index: number;
+};
+
 export type DeckState = {
+  slides: DeckSlide[];
   slideIds: string[];
   activeSlideId: string;
   activeSlideIndex: number;

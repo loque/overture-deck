@@ -3,6 +3,12 @@ export { Slide } from "./components/primitives/Slide";
 export { SpeakerNotes } from "./components/primitives/SpeakerNotes";
 export { Step } from "./components/primitives/Step";
 
+export { CurrentSlideDisplay } from "./components/presenter/CurrentSlideDisplay";
+export { NextSlideDisplay } from "./components/presenter/NextSlideDisplay";
+export { SpeakerNotesDisplay } from "./components/presenter/SpeakerNotesDisplay";
+export { TimerDisplay } from "./components/presenter/TimerDisplay";
+export { PresenterControls } from "./components/presenter/PresenterControls";
+
 export { useBroadcast } from "./hooks/useBroadcast";
 export { useDeck } from "./hooks/useDeck";
 export { usePresenter } from "./hooks/usePresenter";

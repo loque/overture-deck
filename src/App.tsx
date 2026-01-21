@@ -4,98 +4,43 @@ import { Deck } from "./components/primitives/Deck";
 import { Slide } from "./components/primitives/Slide";
 import { SpeakerNotes } from "./components/primitives/SpeakerNotes";
 import { Step } from "./components/primitives/Step";
+import { CurrentSlideDisplay } from "./components/presenter/CurrentSlideDisplay";
+import { NextSlideDisplay } from "./components/presenter/NextSlideDisplay";
+import { PresenterControls } from "./components/presenter/PresenterControls";
+import { SpeakerNotesDisplay } from "./components/presenter/SpeakerNotesDisplay";
+import { TimerDisplay } from "./components/presenter/TimerDisplay";
 import { usePresenter } from "./hooks/usePresenter";
-import { useSpeakerNotes } from "./hooks/useSpeakerNotes";
-import { useTimer } from "./hooks/useTimer";
 import { useReactRouterAdapter } from "./router/react-router";
 
-function PresenterModeBadge() {
+function PresenterOverlay() {
   const presenter = usePresenter();
 
   if (!presenter.isPresenter) {
-    return null;
+    const content = null;
+
+    return content;
   }
 
   const content = (
-    <p aria-live="polite">
-      Presenter mode active. Audience view hides this message.
-    </p>
-  );
-
-  return content;
-}
-
-function PresenterNotesPanel() {
-  const presenter = usePresenter();
-  const notes = useSpeakerNotes();
-
-  if (!presenter.isPresenter) {
-    return null;
-  }
-
-  if (!notes.hasNotes) {
-    const emptyContent = (
-      <p aria-live="polite">No speaker notes for this slide.</p>
-    );
-
-    return emptyContent;
-  }
-
-  const content = (
-    <div aria-live="polite">
-      <h2>Speaker notes</h2>
-      <div>{notes.notes}</div>
-    </div>
-  );
-
-  return content;
-}
-
-function formatElapsedTime(elapsedMs: number): string {
-  const totalSeconds = Math.floor(elapsedMs / 1000);
-  const hours = Math.floor(totalSeconds / 3600);
-  const minutes = Math.floor((totalSeconds % 3600) / 60);
-  const seconds = totalSeconds % 60;
-  const paddedMinutes = minutes.toString().padStart(2, "0");
-  const paddedSeconds = seconds.toString().padStart(2, "0");
-
-  if (hours > 0) {
-    const paddedHours = hours.toString().padStart(2, "0");
-    const formattedTime = `${paddedHours}:${paddedMinutes}:${paddedSeconds}`;
-
-    return formattedTime;
-  }
-
-  const formattedTime = `${paddedMinutes}:${paddedSeconds}`;
-
-  return formattedTime;
-}
-
-function PresenterTimerPanel() {
-  const presenter = usePresenter();
-  const timer = useTimer();
-
-  if (!presenter.isPresenter) {
-    return null;
-  }
-
-  const elapsedTime = formatElapsedTime(timer.elapsedMs);
-  const startLabel = timer.isRunning ? "Running" : "Start";
-  const startDisabled = timer.isRunning;
-
-  const content = (
-    <div aria-live="polite">
-      <h2>Timer</h2>
-      <p>{elapsedTime}</p>
-      <div className="flex gap-2">
-        <button type="button" onClick={timer.start} disabled={startDisabled}>
-          {startLabel}
-        </button>
-        <button type="button" onClick={timer.reset}>
-          Reset
-        </button>
-      </div>
-    </div>
+    <aside aria-live="polite" className="flex gap-6">
+      <section className="flex flex-col gap-2">
+        <h2>Current</h2>
+        <CurrentSlideDisplay className="border" />
+      </section>
+      <section className="flex flex-col gap-2">
+        <h2>Next</h2>
+        <NextSlideDisplay className="border" />
+      </section>
+      <section className="flex flex-col gap-2">
+        <h2>Notes</h2>
+        <SpeakerNotesDisplay className="border" />
+      </section>
+      <section className="flex flex-col gap-2">
+        <h2>Timer</h2>
+        <TimerDisplay className="border" />
+        <PresenterControls />
+      </section>
+    </aside>
   );
 
   return content;
@@ -104,14 +49,12 @@ function PresenterTimerPanel() {
 function DeckRoute() {
   const router = useReactRouterAdapter();
 
+  const presenterOverlay = <PresenterOverlay />;
   const content = (
-    <Deck router={router} className="min-h-screen">
+    <Deck router={router} className="min-h-screen" overlays={presenterOverlay}>
       <Slide id="intro">
         <div>
           <h1>Overture Deck</h1>
-          <PresenterModeBadge />
-          <PresenterNotesPanel />
-          <PresenterTimerPanel />
           <p>Welcome to the intro slide.</p>
           <SpeakerNotes>
             <p>Welcome everyone. Quick overview of what Overture solves.</p>
@@ -121,9 +64,6 @@ function DeckRoute() {
       <Slide id="architecture">
         <div>
           <h1>Architecture</h1>
-          <PresenterModeBadge />
-          <PresenterNotesPanel />
-          <PresenterTimerPanel />
           <p>Headless engine, composable UI, predictable state.</p>
           <Step>
             <p>Step 1: derive deck state from the URL.</p>
@@ -139,9 +79,6 @@ function DeckRoute() {
       <Slide id="next-steps">
         <div>
           <h1>Next steps</h1>
-          <PresenterModeBadge />
-          <PresenterNotesPanel />
-          <PresenterTimerPanel />
           <p>Wire navigation + steps for the MVP workflow.</p>
           <SpeakerNotes>
             <p>Highlight remaining PRDs and invite feedback.</p>
