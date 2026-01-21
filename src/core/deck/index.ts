@@ -1,6 +1,10 @@
 import { createContext } from "react";
 
-import type { DeckMode } from "../../router/types";
+import type {
+  DeckLocation,
+  DeckMode,
+  DeckRouterNavigateOptions,
+} from "../../router/types";
 
 export type DeckDirection = "forward" | "backward";
 
@@ -14,6 +18,10 @@ export type DeckState = {
   registerSlideSteps: (slideId: string, stepCount: number) => void;
   goToNext: () => void;
   goToPrevious: () => void;
+  navigateTo: (
+    location: DeckLocation,
+    opts?: DeckRouterNavigateOptions,
+  ) => void;
 };
 
 export const DeckContext = createContext<DeckState | null>(null);

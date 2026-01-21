@@ -13,7 +13,12 @@ import {
   type DeckDirection,
   type DeckState,
 } from "../../core/deck";
-import type { DeckLocation, DeckRouterAdapter } from "../../router/types";
+import { useBroadcast } from "../../hooks/useBroadcast";
+import type {
+  DeckLocation,
+  DeckRouterAdapter,
+  DeckRouterNavigateOptions,
+} from "../../router/types";
 import { Slide, type SlideProps } from "./Slide";
 
 type DeckProps = HTMLAttributes<HTMLDivElement> & {
@@ -28,6 +33,12 @@ type SlideRegistration = {
 };
 
 type SlideStepCounts = Map<string, number>;
+
+function DeckBroadcast() {
+  useBroadcast();
+
+  return null;
+}
 
 function isSlideElement(child: ReactNode): child is ReactElement<SlideProps> {
   const isSlide = isValidElement(child) && child.type === Slide;
@@ -149,6 +160,20 @@ function resolveActiveSlideIndex(
   return -1;
 }
 
+function getSlideIndexById(slideIds: string[], slideId: string): number {
+  let slideIndex = 0;
+
+  for (const id of slideIds) {
+    if (id === slideId) {
+      return slideIndex;
+    }
+
+    slideIndex += 1;
+  }
+
+  return -1;
+}
+
 function normalizeStepCount(rawCount: number): number {
   const finiteCount = Number.isFinite(rawCount) ? rawCount : 0;
   const integerCount = Math.floor(finiteCount);
@@ -187,6 +212,38 @@ function getCurrentLocation(
   };
 
   return location;
+}
+
+function resolveNavigationDirection(
+  current: DeckLocation,
+  next: DeckLocation,
+  slideIds: string[],
+  fallbackDirection: DeckDirection,
+): DeckDirection {
+  const currentIndex = getSlideIndexById(slideIds, current.slideId);
+  const nextIndex = getSlideIndexById(slideIds, next.slideId);
+
+  if (currentIndex === -1 || nextIndex === -1) {
+    return fallbackDirection;
+  }
+
+  if (nextIndex > currentIndex) {
+    return "forward";
+  }
+
+  if (nextIndex < currentIndex) {
+    return "backward";
+  }
+
+  if (next.step > current.step) {
+    return "forward";
+  }
+
+  if (next.step < current.step) {
+    return "backward";
+  }
+
+  return fallbackDirection;
 }
 
 function locationsMatch(a: DeckLocation, b: DeckLocation): boolean {
@@ -341,6 +398,36 @@ export function Deck({ children, router, ...props }: DeckProps) {
     router.navigate(previousLocation);
   }
 
+  function navigateTo(
+    targetLocation: DeckLocation,
+    opts?: DeckRouterNavigateOptions,
+  ): void {
+    if (!router) {
+      return;
+    }
+
+    const currentLocation = getCurrentLocation(
+      activeSlideId,
+      location.step,
+      location.mode,
+    );
+    const shouldNavigate = !locationsMatch(currentLocation, targetLocation);
+
+    if (!shouldNavigate) {
+      return;
+    }
+
+    const nextDirection = resolveNavigationDirection(
+      currentLocation,
+      targetLocation,
+      slideIds,
+      direction,
+    );
+
+    setDirection(nextDirection);
+    router.navigate(targetLocation, opts);
+  }
+
   const deckState: DeckState = {
     slideIds,
     activeSlideId,
@@ -351,10 +438,12 @@ export function Deck({ children, router, ...props }: DeckProps) {
     registerSlideSteps,
     goToNext,
     goToPrevious,
+    navigateTo,
   };
 
   const content = (
     <DeckContext.Provider value={deckState}>
+      <DeckBroadcast />
       <div data-overture-deck="deck" {...props}>
         {activeSlide}
       </div>
