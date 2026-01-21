@@ -9,3 +9,4 @@ export { usePresenter } from "./hooks/usePresenter";
 export { useSpeakerNotes } from "./hooks/useSpeakerNotes";
 export { useSlide } from "./hooks/useSlide";
 export { useStep } from "./hooks/useStep";
+export { useTimer } from "./hooks/useTimer";

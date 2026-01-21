@@ -1,9 +1,11 @@
 import type { DeckLocation, DeckMode } from "../../router/types";
+import { normalizeTimerState, type DeckTimerState } from "../timer";
 
 export type BroadcastRole = "audience" | "presenter";
 
 export type BroadcastState = {
   location: DeckLocation;
+  timer: DeckTimerState;
   updatedAt: number;
 };
 
@@ -61,6 +63,37 @@ function readNumber(
   return value;
 }
 
+function readBoolean(
+  record: Record<string, unknown>,
+  key: string,
+): boolean | null {
+  const rawValue = record[key];
+  const value = typeof rawValue === "boolean" ? rawValue : null;
+
+  return value;
+}
+
+function readNullableNumber(
+  record: Record<string, unknown>,
+  key: string,
+): number | null | undefined {
+  if (!(key in record)) {
+    return undefined;
+  }
+
+  const rawValue = record[key];
+
+  if (rawValue === null) {
+    return null;
+  }
+
+  if (typeof rawValue === "number" && Number.isFinite(rawValue)) {
+    return rawValue;
+  }
+
+  return undefined;
+}
+
 function readDeckMode(value: unknown): DeckMode | null {
   if (value === "presenter") {
     return "presenter";
@@ -105,18 +138,54 @@ function parseState(value: unknown): BroadcastState | null {
   }
 
   const location = parseLocation(value.location);
+  const timer = parseTimerState(value.timer);
   const updatedAt = readNumber(value, "updatedAt");
 
-  if (!location || updatedAt === null) {
+  if (!location || !timer || updatedAt === null) {
     return null;
   }
 
   const state: BroadcastState = {
     location,
+    timer,
     updatedAt,
   };
 
   return state;
+}
+
+function parseTimerState(value: unknown): DeckTimerState | null {
+  if (!isRecord(value)) {
+    return null;
+  }
+
+  const isRunning = readBoolean(value, "isRunning");
+  const elapsedMs = readNumber(value, "elapsedMs");
+  const startedAtRaw = readNullableNumber(value, "startedAt");
+
+  if (isRunning === null || elapsedMs === null || startedAtRaw === undefined) {
+    return null;
+  }
+
+  if (isRunning && startedAtRaw === null) {
+    return null;
+  }
+
+  const startedAt = isRunning ? startedAtRaw : null;
+
+  if (isRunning && typeof startedAt !== "number") {
+    return null;
+  }
+
+  const timerState: DeckTimerState = {
+    isRunning,
+    startedAt,
+    elapsedMs,
+  };
+
+  const normalizedState = normalizeTimerState(timerState);
+
+  return normalizedState;
 }
 
 export function parseBroadcastMessage(data: unknown): BroadcastMessage | null {

@@ -14,9 +14,17 @@ import {
   type DeckState,
 } from "../../core/deck";
 import { NotesRegistryContext, type NotesRegistry } from "../../core/notes";
+import {
+  createTimerState,
+  normalizeTimerState,
+  resetTimerState,
+  startTimerState,
+  type DeckTimerState,
+} from "../../core/timer";
 import { useBroadcast } from "../../hooks/useBroadcast";
 import type {
   DeckLocation,
+  DeckMode,
   DeckRouterAdapter,
   DeckRouterNavigateOptions,
 } from "../../router/types";
@@ -254,6 +262,10 @@ function resolveNavigationDirection(
   return fallbackDirection;
 }
 
+function shouldStartTimerForMode(mode: DeckMode): boolean {
+  return mode === "presenter";
+}
+
 function locationsMatch(a: DeckLocation, b: DeckLocation): boolean {
   const isMatch =
     a.slideId === b.slideId && a.step === b.step && a.mode === b.mode;
@@ -349,11 +361,40 @@ export function Deck({ children, router, ...props }: DeckProps) {
   const [direction, setDirection] = useState<DeckDirection>(
     getDefaultDirection(),
   );
+  const [timerState, setTimerState] = useState(createTimerState);
 
   function registerSlideSteps(slideId: string, stepCount: number): void {
     const normalizedCount = normalizeStepCount(stepCount);
 
     stepCountsRef.current.set(slideId, normalizedCount);
+  }
+
+  function startTimer(): void {
+    setTimerState((currentState) => {
+      const nextState = startTimerState(currentState, Date.now());
+
+      return nextState;
+    });
+  }
+
+  function resetTimer(): void {
+    const resetState = resetTimerState();
+
+    setTimerState(resetState);
+  }
+
+  function syncTimerState(nextState: DeckTimerState): void {
+    const normalizedState = normalizeTimerState(nextState);
+
+    setTimerState(normalizedState);
+  }
+
+  function startTimerIfNeeded(mode: DeckMode): void {
+    if (!shouldStartTimerForMode(mode)) {
+      return;
+    }
+
+    startTimer();
   }
 
   function registerSlideNotes(slideId: string, notes: ReactNode | null): void {
@@ -391,6 +432,7 @@ export function Deck({ children, router, ...props }: DeckProps) {
       return;
     }
 
+    startTimerIfNeeded(currentLocation.mode);
     setDirection("forward");
     router.navigate(nextLocation);
   }
@@ -417,6 +459,7 @@ export function Deck({ children, router, ...props }: DeckProps) {
       return;
     }
 
+    startTimerIfNeeded(currentLocation.mode);
     setDirection("backward");
     router.navigate(previousLocation);
   }
@@ -440,6 +483,7 @@ export function Deck({ children, router, ...props }: DeckProps) {
       return;
     }
 
+    startTimerIfNeeded(targetLocation.mode);
     const nextDirection = resolveNavigationDirection(
       currentLocation,
       targetLocation,
@@ -458,7 +502,11 @@ export function Deck({ children, router, ...props }: DeckProps) {
     step: location.step,
     mode: location.mode,
     direction,
+    timerState,
     registerSlideSteps,
+    startTimer,
+    resetTimer,
+    syncTimerState,
     goToNext,
     goToPrevious,
     navigateTo,

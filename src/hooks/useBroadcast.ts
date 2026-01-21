@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import type { DeckTimerState } from "../core/timer";
 import type { DeckLocation } from "../router/types";
 import {
   DEFAULT_BROADCAST_CHANNEL,
@@ -82,14 +83,17 @@ export function useBroadcast(options?: UseBroadcastOptions): BroadcastApi {
   const [senderId] = useState(createSenderId);
   const channelRef = useRef<BroadcastChannel | null>(null);
   const locationRef = useRef<DeckLocation>(buildDeckLocation(deck));
+  const timerStateRef = useRef<DeckTimerState>(deck.timerState);
   const modeRef = useRef<DeckLocation["mode"]>(deck.mode);
   const navigateRef = useRef(deck.navigateTo);
+  const syncTimerStateRef = useRef(deck.syncTimerState);
   const isAvailable = typeof BroadcastChannel !== "undefined";
   const channelName = options?.channelName ?? DEFAULT_BROADCAST_CHANNEL;
   const isPresenter = deck.mode === "presenter";
   const activeSlideId = deck.activeSlideId;
   const step = deck.step;
   const mode = deck.mode;
+  const timerState = deck.timerState;
   const currentLocation = useMemo(() => {
     const location = buildDeckLocation({
       activeSlideId,
@@ -103,9 +107,11 @@ export function useBroadcast(options?: UseBroadcastOptions): BroadcastApi {
   // Keep refs aligned with the latest deck state for async handlers.
   useEffect(() => {
     locationRef.current = currentLocation;
+    timerStateRef.current = timerState;
     modeRef.current = mode;
     navigateRef.current = deck.navigateTo;
-  }, [currentLocation, mode, deck.navigateTo]);
+    syncTimerStateRef.current = deck.syncTimerState;
+  }, [currentLocation, mode, deck.navigateTo, deck.syncTimerState, timerState]);
 
   // Keep a BroadcastChannel connection alive while the deck is mounted.
   useEffect(() => {
@@ -162,6 +168,7 @@ export function useBroadcast(options?: UseBroadcastOptions): BroadcastApi {
 
         const state = {
           location: locationRef.current,
+          timer: timerStateRef.current,
           updatedAt: Date.now(),
         };
         const stateMessage = createStateMessage(
@@ -181,6 +188,7 @@ export function useBroadcast(options?: UseBroadcastOptions): BroadcastApi {
           return;
         }
 
+        syncTimerStateRef.current(parsedMessage.state.timer);
         const nextLocation = resolveSyncedLocation(
           parsedMessage.state.location,
           modeRef.current,
@@ -231,11 +239,15 @@ export function useBroadcast(options?: UseBroadcastOptions): BroadcastApi {
       return;
     }
 
-    const state = { location: currentLocation, updatedAt: Date.now() };
+    const state = {
+      location: currentLocation,
+      timer: timerState,
+      updatedAt: Date.now(),
+    };
     const stateMessage = createStateMessage(senderId, mode, state, Date.now());
 
     channel.postMessage(stateMessage);
-  }, [currentLocation, senderId, isPresenter, mode]);
+  }, [currentLocation, senderId, isPresenter, mode, timerState]);
 
   const api: BroadcastApi = {
     kind: "BroadcastApi",

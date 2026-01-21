@@ -5,6 +5,7 @@ import type {
   DeckMode,
   DeckRouterNavigateOptions,
 } from "../../router/types";
+import type { DeckTimerState } from "../timer";
 
 export type DeckDirection = "forward" | "backward";
 
@@ -15,7 +16,11 @@ export type DeckState = {
   step: number;
   mode: DeckMode;
   direction: DeckDirection;
+  timerState: DeckTimerState;
   registerSlideSteps: (slideId: string, stepCount: number) => void;
+  startTimer: () => void;
+  resetTimer: () => void;
+  syncTimerState: (nextState: DeckTimerState) => void;
   goToNext: () => void;
   goToPrevious: () => void;
   navigateTo: (
