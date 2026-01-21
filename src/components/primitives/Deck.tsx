@@ -4,6 +4,7 @@ import {
   type ReactElement,
   type ReactNode,
   isValidElement,
+  useEffect,
   useRef,
   useState,
 } from "react";
@@ -39,6 +40,14 @@ type DeckProps = HTMLAttributes<HTMLDivElement> & {
 
 type SlideStepCounts = Map<string, number>;
 type SlideNotes = Map<string, ReactNode | null>;
+type SlideResolution = {
+  activeSlideId: string;
+  isFallback: boolean;
+};
+type StepResolution = {
+  step: number;
+  isClamped: boolean;
+};
 
 function DeckBroadcast() {
   useBroadcast();
@@ -137,22 +146,35 @@ function getFallbackSlideId(slides: DeckSlide[]): string {
 function resolveActiveSlideId(
   requestedSlideId: string,
   slides: DeckSlide[],
-): string {
+): SlideResolution {
   if (requestedSlideId.length === 0) {
     const fallbackSlideId = getFallbackSlideId(slides);
+    const resolution: SlideResolution = {
+      activeSlideId: fallbackSlideId,
+      isFallback: false,
+    };
 
-    return fallbackSlideId;
+    return resolution;
   }
 
   for (const slide of slides) {
     if (slide.id === requestedSlideId) {
-      return requestedSlideId;
+      const resolution: SlideResolution = {
+        activeSlideId: requestedSlideId,
+        isFallback: false,
+      };
+
+      return resolution;
     }
   }
 
   const fallbackSlideId = getFallbackSlideId(slides);
+  const resolution: SlideResolution = {
+    activeSlideId: fallbackSlideId,
+    isFallback: true,
+  };
 
-  return fallbackSlideId;
+  return resolution;
 }
 
 function resolveActiveSlideIndex(
@@ -194,6 +216,14 @@ function normalizeStepCount(rawCount: number): number {
   return normalizedCount;
 }
 
+function normalizeStepIndex(rawStep: number): number {
+  const finiteStep = Number.isFinite(rawStep) ? rawStep : 0;
+  const integerStep = Math.floor(finiteStep);
+  const normalizedStep = Math.max(0, integerStep);
+
+  return normalizedStep;
+}
+
 function getSlideStepCount(
   stepCounts: SlideStepCounts,
   slideId: string,
@@ -204,6 +234,35 @@ function getSlideStepCount(
   const normalizedCount = normalizeStepCount(countValue);
 
   return normalizedCount;
+}
+
+function resolveStepForSlide(
+  requestedStep: number,
+  slideId: string,
+  stepCounts: SlideStepCounts,
+): StepResolution {
+  const normalizedStep = normalizeStepIndex(requestedStep);
+  const storedCount = stepCounts.get(slideId);
+  const hasStoredCount = typeof storedCount === "number";
+
+  if (!hasStoredCount) {
+    const resolution: StepResolution = {
+      step: normalizedStep,
+      isClamped: false,
+    };
+
+    return resolution;
+  }
+
+  const maxStepIndex = normalizeStepCount(storedCount);
+  const shouldClamp = normalizedStep > maxStepIndex;
+  const resolvedStep = shouldClamp ? maxStepIndex : normalizedStep;
+  const resolution: StepResolution = {
+    step: resolvedStep,
+    isClamped: shouldClamp,
+  };
+
+  return resolution;
 }
 
 function getDefaultDirection(): DeckDirection {
@@ -345,24 +404,96 @@ function getPreviousLocation(
 
 export function Deck({ children, router, overlays, ...props }: DeckProps) {
   const slides = collectSlides(children);
-  const location = resolveLocation(router);
+  const rawLocation = resolveLocation(router);
   const slideIds = getSlideIds(slides);
-  const activeSlideId = resolveActiveSlideId(location.slideId, slides);
+  const slideResolution = resolveActiveSlideId(rawLocation.slideId, slides);
+  const activeSlideId = slideResolution.activeSlideId;
   const activeSlideIndex = resolveActiveSlideIndex(activeSlideId, slides);
   const activeSlide =
     activeSlideIndex >= 0 ? slides[activeSlideIndex].element : null;
-  const stepCountsRef = useRef<SlideStepCounts>(new Map());
+  const [stepCounts, setStepCounts] = useState<SlideStepCounts>(
+    () => new Map(),
+  );
+  const warnedSlideIdsRef = useRef<Set<string>>(new Set());
   const notesRef = useRef<SlideNotes>(new Map());
   const [, setNotesVersion] = useState(0);
   const [direction, setDirection] = useState<DeckDirection>(
     getDefaultDirection(),
   );
   const [timerState, setTimerState] = useState(createTimerState);
+  const stepResolution = resolveStepForSlide(
+    rawLocation.step,
+    activeSlideId,
+    stepCounts,
+  );
+  const normalizedLocation = getCurrentLocation(
+    activeSlideId,
+    stepResolution.step,
+    rawLocation.mode,
+  );
+  const normalizedSlideId = normalizedLocation.slideId;
+  const normalizedStep = normalizedLocation.step;
+  const normalizedMode = normalizedLocation.mode;
+  const shouldWarnUnknownSlide =
+    slideResolution.isFallback && rawLocation.slideId.length > 0;
+  const shouldNormalizeStep = rawLocation.step !== stepResolution.step;
+  const shouldNormalizeLocation = shouldWarnUnknownSlide || shouldNormalizeStep;
+
+  // Normalize unknown slide ids and out-of-range steps back into the URL.
+  useEffect(() => {
+    if (!router) {
+      return;
+    }
+
+    if (shouldWarnUnknownSlide) {
+      const hasWarned = warnedSlideIdsRef.current.has(rawLocation.slideId);
+
+      if (!hasWarned) {
+        console.warn(
+          `Deck: Unknown slide id "${rawLocation.slideId}". Redirecting to the first slide.`,
+        );
+        warnedSlideIdsRef.current.add(rawLocation.slideId);
+      }
+    }
+
+    if (!shouldNormalizeLocation) {
+      return;
+    }
+
+    const normalizedTarget = getCurrentLocation(
+      normalizedSlideId,
+      normalizedStep,
+      normalizedMode,
+    );
+
+    router.navigate(normalizedTarget, { replace: true });
+  }, [
+    router,
+    rawLocation.slideId,
+    shouldNormalizeLocation,
+    shouldWarnUnknownSlide,
+    normalizedMode,
+    normalizedSlideId,
+    normalizedStep,
+  ]);
 
   function registerSlideSteps(slideId: string, stepCount: number): void {
     const normalizedCount = normalizeStepCount(stepCount);
 
-    stepCountsRef.current.set(slideId, normalizedCount);
+    setStepCounts((currentCounts) => {
+      const previousCount = currentCounts.get(slideId);
+      const hasChanged = previousCount !== normalizedCount;
+
+      if (!hasChanged) {
+        return currentCounts;
+      }
+
+      const nextCounts = new Map(currentCounts);
+
+      nextCounts.set(slideId, normalizedCount);
+
+      return nextCounts;
+    });
   }
 
   function startTimer(): void {
@@ -413,14 +544,14 @@ export function Deck({ children, router, overlays, ...props }: DeckProps) {
 
     const currentLocation = getCurrentLocation(
       activeSlideId,
-      location.step,
-      location.mode,
+      normalizedStep,
+      normalizedMode,
     );
     const nextLocation = getNextLocation(
       currentLocation,
       slideIds,
       activeSlideIndex,
-      stepCountsRef.current,
+      stepCounts,
     );
     const shouldNavigate = !locationsMatch(currentLocation, nextLocation);
 
@@ -440,14 +571,14 @@ export function Deck({ children, router, overlays, ...props }: DeckProps) {
 
     const currentLocation = getCurrentLocation(
       activeSlideId,
-      location.step,
-      location.mode,
+      normalizedStep,
+      normalizedMode,
     );
     const previousLocation = getPreviousLocation(
       currentLocation,
       slideIds,
       activeSlideIndex,
-      stepCountsRef.current,
+      stepCounts,
     );
     const shouldNavigate = !locationsMatch(currentLocation, previousLocation);
 
@@ -470,8 +601,8 @@ export function Deck({ children, router, overlays, ...props }: DeckProps) {
 
     const currentLocation = getCurrentLocation(
       activeSlideId,
-      location.step,
-      location.mode,
+      normalizedStep,
+      normalizedMode,
     );
     const shouldNavigate = !locationsMatch(currentLocation, targetLocation);
 
@@ -496,8 +627,8 @@ export function Deck({ children, router, overlays, ...props }: DeckProps) {
     slideIds,
     activeSlideId,
     activeSlideIndex,
-    step: location.step,
-    mode: location.mode,
+    step: normalizedStep,
+    mode: normalizedMode,
     direction,
     timerState,
     registerSlideSteps,
