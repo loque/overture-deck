@@ -8,6 +8,9 @@ export type DeckState = {
   activeSlideIndex: number;
   step: number;
   mode: DeckMode;
+  registerSlideSteps: (slideId: string, stepCount: number) => void;
+  goToNext: () => void;
+  goToPrevious: () => void;
 };
 
 export const DeckContext = createContext<DeckState | null>(null);

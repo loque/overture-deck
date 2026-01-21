@@ -4,6 +4,7 @@ import {
   type ReactElement,
   type ReactNode,
   isValidElement,
+  useRef,
 } from "react";
 
 import { DeckContext, type DeckState } from "../../core/deck";
@@ -20,6 +21,8 @@ type SlideRegistration = {
   element: ReactElement;
   index: number;
 };
+
+type SlideStepCounts = Map<string, number>;
 
 function isSlideElement(child: ReactNode): child is ReactElement<SlideProps> {
   const isSlide = isValidElement(child) && child.type === Slide;
@@ -141,6 +144,121 @@ function resolveActiveSlideIndex(
   return -1;
 }
 
+function normalizeStepCount(rawCount: number): number {
+  const finiteCount = Number.isFinite(rawCount) ? rawCount : 0;
+  const integerCount = Math.floor(finiteCount);
+  const normalizedCount = Math.max(0, integerCount);
+
+  return normalizedCount;
+}
+
+function getSlideStepCount(
+  stepCounts: SlideStepCounts,
+  slideId: string,
+): number {
+  const storedCount = stepCounts.get(slideId);
+  const hasStoredCount = typeof storedCount === "number";
+  const countValue = hasStoredCount ? storedCount : 0;
+  const normalizedCount = normalizeStepCount(countValue);
+
+  return normalizedCount;
+}
+
+function getCurrentLocation(
+  activeSlideId: string,
+  step: number,
+  mode: DeckLocation["mode"],
+): DeckLocation {
+  const location: DeckLocation = {
+    slideId: activeSlideId,
+    step,
+    mode,
+  };
+
+  return location;
+}
+
+function locationsMatch(a: DeckLocation, b: DeckLocation): boolean {
+  const isMatch =
+    a.slideId === b.slideId && a.step === b.step && a.mode === b.mode;
+
+  return isMatch;
+}
+
+function getNextLocation(
+  currentLocation: DeckLocation,
+  slideIds: string[],
+  activeSlideIndex: number,
+  stepCounts: SlideStepCounts,
+): DeckLocation {
+  const maxStepIndex = getSlideStepCount(stepCounts, currentLocation.slideId);
+  const canAdvanceStep = currentLocation.step < maxStepIndex;
+
+  if (canAdvanceStep) {
+    const nextLocation: DeckLocation = {
+      slideId: currentLocation.slideId,
+      step: currentLocation.step + 1,
+      mode: currentLocation.mode,
+    };
+
+    return nextLocation;
+  }
+
+  const hasNextSlide = activeSlideIndex + 1 < slideIds.length;
+
+  if (hasNextSlide) {
+    const nextSlideId = slideIds[activeSlideIndex + 1] ?? "";
+    const nextLocation: DeckLocation = {
+      slideId: nextSlideId,
+      step: 0,
+      mode: currentLocation.mode,
+    };
+
+    return nextLocation;
+  }
+
+  const fallbackLocation = currentLocation;
+
+  return fallbackLocation;
+}
+
+function getPreviousLocation(
+  currentLocation: DeckLocation,
+  slideIds: string[],
+  activeSlideIndex: number,
+  stepCounts: SlideStepCounts,
+): DeckLocation {
+  const canGoBackStep = currentLocation.step > 0;
+
+  if (canGoBackStep) {
+    const previousLocation: DeckLocation = {
+      slideId: currentLocation.slideId,
+      step: currentLocation.step - 1,
+      mode: currentLocation.mode,
+    };
+
+    return previousLocation;
+  }
+
+  const hasPreviousSlide = activeSlideIndex - 1 >= 0;
+
+  if (hasPreviousSlide) {
+    const previousSlideId = slideIds[activeSlideIndex - 1] ?? "";
+    const previousSlideSteps = getSlideStepCount(stepCounts, previousSlideId);
+    const previousLocation: DeckLocation = {
+      slideId: previousSlideId,
+      step: previousSlideSteps,
+      mode: currentLocation.mode,
+    };
+
+    return previousLocation;
+  }
+
+  const fallbackLocation = currentLocation;
+
+  return fallbackLocation;
+}
+
 export function Deck({ children, router, ...props }: DeckProps) {
   const slides = collectSlides(children);
   const location = resolveLocation(router);
@@ -149,6 +267,63 @@ export function Deck({ children, router, ...props }: DeckProps) {
   const activeSlideIndex = resolveActiveSlideIndex(activeSlideId, slides);
   const activeSlide =
     activeSlideIndex >= 0 ? slides[activeSlideIndex].element : null;
+  const stepCountsRef = useRef<SlideStepCounts>(new Map());
+
+  function registerSlideSteps(slideId: string, stepCount: number): void {
+    const normalizedCount = normalizeStepCount(stepCount);
+
+    stepCountsRef.current.set(slideId, normalizedCount);
+  }
+
+  function goToNext(): void {
+    if (!router) {
+      return;
+    }
+
+    const currentLocation = getCurrentLocation(
+      activeSlideId,
+      location.step,
+      location.mode,
+    );
+    const nextLocation = getNextLocation(
+      currentLocation,
+      slideIds,
+      activeSlideIndex,
+      stepCountsRef.current,
+    );
+    const shouldNavigate = !locationsMatch(currentLocation, nextLocation);
+
+    if (!shouldNavigate) {
+      return;
+    }
+
+    router.navigate(nextLocation);
+  }
+
+  function goToPrevious(): void {
+    if (!router) {
+      return;
+    }
+
+    const currentLocation = getCurrentLocation(
+      activeSlideId,
+      location.step,
+      location.mode,
+    );
+    const previousLocation = getPreviousLocation(
+      currentLocation,
+      slideIds,
+      activeSlideIndex,
+      stepCountsRef.current,
+    );
+    const shouldNavigate = !locationsMatch(currentLocation, previousLocation);
+
+    if (!shouldNavigate) {
+      return;
+    }
+
+    router.navigate(previousLocation);
+  }
 
   const deckState: DeckState = {
     slideIds,
@@ -156,6 +331,9 @@ export function Deck({ children, router, ...props }: DeckProps) {
     activeSlideIndex,
     step: location.step,
     mode: location.mode,
+    registerSlideSteps,
+    goToNext,
+    goToPrevious,
   };
 
   const content = (
