@@ -6,7 +6,6 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "type:check": "tsc --noEmit",
     "prettier:write": "prettier --write .",

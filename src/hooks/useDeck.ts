@@ -1,7 +1,17 @@
-type DeckApi = {
-  readonly kind: "DeckApi";
-};
+import { useContext } from "react";
+
+import { DeckContext, type DeckState } from "../core/deck";
+
+type DeckApi = DeckState;
 
 export function useDeck(): DeckApi {
-  throw new Error("useDeck is not implemented yet");
+  const deckState = useContext(DeckContext);
+
+  if (!deckState) {
+    throw new Error("useDeck must be used within a <Deck>.");
+  }
+
+  const api = deckState;
+
+  return api;
 }

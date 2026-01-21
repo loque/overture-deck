@@ -81,11 +81,14 @@ export function useReactRouterAdapter(): DeckRouterAdapter {
   const navigate = useNavigate();
 
   const slideId = getSlideId(params);
-  const step = parseStepParam(searchParams.get("step"));
-  const mode = parseModeParam(searchParams.get("mode"));
-  const location: DeckLocation = { slideId, step, mode };
+  const stepParam = searchParams.get("step");
+  const modeParam = searchParams.get("mode");
 
   const adapter = useMemo<DeckRouterAdapter>(() => {
+    const step = parseStepParam(stepParam);
+    const mode = parseModeParam(modeParam);
+    const location: DeckLocation = { slideId, step, mode };
+
     function getLocation(): DeckLocation {
       return location;
     }
@@ -106,7 +109,7 @@ export function useReactRouterAdapter(): DeckRouterAdapter {
     };
 
     return routerAdapter;
-  }, [location, navigate]);
+  }, [slideId, stepParam, modeParam, navigate]);
 
   return adapter;
 }
