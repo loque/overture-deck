@@ -1,0 +1,57 @@
+# Overture Deck: Design Document
+
+## Overview
+
+1. A headless presentation engine for React.
+2. A theming system that works with Tailwind CSS and shadcn-ui conventions.
+
+Developers import it into any React project and compose slides using React
+components.
+
+The engine is responsible for the deck runtime: slide sequencing, navigation,
+step progression, presenter and audience modes, and cross-tab synchronization
+without requiring a server.
+
+Slides are fully customizable. Overture does not require a specific slide layout
+or presenter screen design. Apps can use built-in themes, override parts of
+them, or write themes from scratch.
+
+## Goals
+
+1. Work as a drop-in library for React projects with TypeScript
+2. Support authoring slides as React components styled with Tailwind CSS and shadcn-ui conventions
+3. Provide built-in themes and allow theme overrides and fully custom themes
+4. Keep slide visuals fully customizable without requiring a specific slide layout system
+5. Support presenter and audience modes with synchronization that does not require a server
+6. Provide a deck runtime with predictable navigation and step progression
+
+## Technical stack
+
+1. Core: React 19+
+2. Routing: React Router DOM v7 (default adapter)
+3. Language: TypeScript v5+
+4. Styling: Tailwind CSS v4 + shadcn/ui
+5. State sync: BroadcastChannel API (native browser API)
+6. Animation: Framer Motion v12+
+7. Turborepo: monorepo management and build system v2+
+
+## Overture Engine
+
+### Capabilities
+
+1. Register slides from React composition
+2. Define a stable slide order and identify slides by id
+3. Support audience mode and presenter mode:
+   1. Both modes render the same slide content for the current slide.
+   2. Presenter mode can expose presenter-only data for UI composition (for example: speaker notes, next slide preview, timer).
+   3. Audience mode does not expose or render presenter-only data.
+   4. Presenter mode can drive navigation.
+   5. Audience mode can follow presenter navigation when a presenter is present.
+4. Navigate to next/previous slide
+5. Support steps within a slide
+6. Advance to the next step, then move to the next slide when steps are exhausted
+7. Go back to the previous step, then move to the previous slide when stepping past the start
+8. Deep link to a specific slide and step
+9. Restore the same slide and step on page reload
+10. Keep multiple tabs in sync without requiring a server
+11. Expose enough state for apps to build their own UI (current mode, slide id, step, total steps, navigation availability)
