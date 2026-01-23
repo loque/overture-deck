@@ -114,6 +114,7 @@ Deck
 3. Render two separate subtrees:
    1. Slide content subtree: renders the active slide's `component`.
    2. Overture UI subtree: renders system UI (presenter controls, overlays).
+4. Attach keyboard listeners and delegate navigation to `useDeck`.
 
 Slides
 
@@ -133,6 +134,23 @@ The engine can render more than one slide during navigation (for example,
 outgoing + incoming). The active slide is still selected by `id`.
 
 This keeps slide transitions possible without changing how slides are declared.
+
+#### Keyboard navigation
+
+1. `Deck` attaches a `keydown` listener.
+2. The listener calls navigation actions from `useDeck`.
+3. Navigation actions call `router.navigate(...)`.
+4. `useDeck` updates state by reading route state from the router adapter.
+5. Rendering and transitions react to changes in the route-derived state.
+
+Keys:
+
+1. `ArrowRight` advances.
+2. `ArrowLeft` goes back.
+3. `Space` behaves the same as `ArrowRight`.
+
+The keyboard listener ignores key presses when the event target is a text input,
+textarea, or content-editable element.
 
 Example shape:
 
