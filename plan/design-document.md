@@ -60,7 +60,7 @@ them, or write themes from scratch.
 8. Deep link to a specific slide and step
 9. Restore the same slide and step on page reload
 10. Keep multiple tabs in sync without requiring a server
-11. Expose enough state for apps to build their own UI (current mode, slide id,
+11. Expose enough state for apps to build their own UI (mode, slide id,
     step, total steps, navigation availability)
 
 ### Deck, Slides, Slide
@@ -83,27 +83,22 @@ hook.
    1. `activeSlideId`
    2. `activeSlide` (resolved from the registry)
 
-3. Router adapter
-   1. Read route state: `getRouteState()`
-      1. Returns `{ mode, slideId, step }`.
-      2. `useDeck` resolves `slideId` into the active slide.
-      3. Keeps parsing rules (path segments vs query params, defaults, coercion
-         like step → number) inside the adapter, not in the engine.
-   2. Navigate: `navigate(next, opts?)`
-      1. Deck needs to be able to change the URL when the user calls “next”,
-         “prev”, “goToSlide”, “setStep”, “setMode”, etc.
-      2. Writes a new URL for `{ mode, slideId, step }`.
-      3. replace matters for “sync state without polluting history” cases (for
-         example: normalizing a missing step query param, or redirect-like
-         behavior).
-   3. Subscribe: `subscribe(listener)`
-      1. Deck needs to react to external navigation (browser back/forward
-         buttons, user typing a URL, links elsewhere in the app).
-      2. Notifies `useDeck` when the location changes.
-      3. Keeps back/forward and manual URL edits in sync.
-   4. Build links: `createHref(next)`
-      1. Produces a URL string for `{ mode, slideId, step }`.
-      2. Used for link rendering and copy-to-clipboard style UI.
+#### Router adapter
+
+1. Read route state: `getRouteState()`
+   1. Returns `{ mode, slideId, step }`.
+   2. `useDeck` resolves `slideId` into the active slide.
+   3. Keeps parsing rules (path segments vs query params, defaults, coercion
+      like step → number) inside the adapter.
+2. Navigate: `navigate(next, opts?)`
+   1. Writes a new URL for `{ mode, slideId, step }`.
+   2. Supports `replace`.
+3. Subscribe: `subscribe(listener)`
+   1. Notifies `useDeck` when the location changes.
+   2. Keeps back/forward and manual URL edits in sync.
+4. Build links: `createHref(next)`
+   1. Produces a URL string for `{ mode, slideId, step }`.
+   2. Used for link rendering and copy-to-clipboard style UI.
 
 #### Responsibilities by component
 
@@ -135,29 +130,27 @@ outgoing + incoming). The active slide is still selected by `id`.
 
 This keeps slide transitions possible without changing how slides are declared.
 
-#### Keyboard navigation
+#### Navigation
 
-1. `Deck` attaches a `keydown` listener.
-2. The listener calls navigation actions from `useDeck`.
-3. Navigation actions call `router.navigate(...)`.
-4. `useDeck` updates state by reading route state from the router adapter.
-5. Rendering and transitions react to changes in the route-derived state.
+1. Keyboard navigation
+   1. `Deck` attaches a `keydown` listener.
+   2. The listener calls navigation actions from `useDeck`.
+   3. Navigation actions call `router.navigate(...)`.
+   4. `useDeck` updates state by reading route state from the router adapter.
+   5. Rendering and transitions react to changes in the route-derived state.
+   6. The listener ignores key presses when the event target is a text input,
+      textarea, or content-editable element.
 
-Keys:
+   Keys:
+   1. `ArrowRight` advances.
+   2. `ArrowLeft` goes back.
+   3. `Space` behaves the same as `ArrowRight`.
 
-1. `ArrowRight` advances.
-2. `ArrowLeft` goes back.
-3. `Space` behaves the same as `ArrowRight`.
-
-The keyboard listener ignores key presses when the event target is a text input,
-textarea, or content-editable element.
-
-#### UI navigation
-
-1. Overture UI navigation controls (Prev/Next buttons in the floating menu)
-   call the same navigation actions from `useDeck`.
-2. Those actions call `router.navigate(...)`.
-3. Rendering and transitions react to changes in the route-derived state.
+2. UI navigation
+   1. Overture UI navigation controls (Prev/Next buttons in the floating menu)
+      call the same navigation actions from `useDeck`.
+   2. Those actions call `router.navigate(...)`.
+   3. Rendering and transitions react to changes in the route-derived state.
 
 Example shape:
 
