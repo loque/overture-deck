@@ -71,23 +71,39 @@ hook.
 
 #### Deck state
 
-Slide registry:
+1. Slide registry
+   1. Slide registration entry: `{ id, component }`
+      1. `id` is a stable identifier used for navigation and deep links.
+      2. `component` renders the slide content.
+   2. Registry representation
+      1. Ordered list of slide entries, derived from `<Slides>` / `<Slide>`.
+      2. Lookup by `id` for navigation.
 
-- Slide registration entry: `{ id, component }`
-  - `id` is a stable identifier used for navigation and deep links.
-  - `component` renders the slide content.
-- Registry representation:
-  - ordered list of slide entries, derived from `<Slides>` / `<Slide>`
-  - lookup by `id` for navigation
+2. Active slide
+   1. `activeSlideId`
+   2. `activeSlide` (resolved from the registry)
 
-This registry is the source for ordering and for resolving a `slideId` from the
-URL into a renderable slide.
-
-Active slide:
-
-- Active slide:
-  - `activeSlideId`
-  - `activeSlide` (resolved from the registry)
+3. Router adapter
+   1. Read route state: `getRouteState()`
+      1. Returns `{ mode, slideId, step }`.
+      2. `useDeck` resolves `slideId` into the active slide.
+      3. Keeps parsing rules (path segments vs query params, defaults, coercion
+         like step → number) inside the adapter, not in the engine.
+   2. Navigate: `navigate(next, opts?)`
+      1. Deck needs to be able to change the URL when the user calls “next”,
+         “prev”, “goToSlide”, “setStep”, “setMode”, etc.
+      2. Writes a new URL for `{ mode, slideId, step }`.
+      3. replace matters for “sync state without polluting history” cases (for
+         example: normalizing a missing step query param, or redirect-like
+         behavior).
+   3. Subscribe: `subscribe(listener)`
+      1. Deck needs to react to external navigation (browser back/forward
+         buttons, user typing a URL, links elsewhere in the app).
+      2. Notifies `useDeck` when the location changes.
+      3. Keeps back/forward and manual URL edits in sync.
+   4. Build links: `createHref(next)`
+      1. Produces a URL string for `{ mode, slideId, step }`.
+      2. Used for link rendering and copy-to-clipboard style UI.
 
 #### Responsibilities by component
 
@@ -121,9 +137,14 @@ This keeps slide transitions possible without changing how slides are declared.
 Example shape:
 
 ```tsx
+import { Deck, Slide, Slides } from "overture-deck";
+import { useReactRouterAdapter } from "overture-deck/router/react-router";
+
 function MyPresentation() {
+  const router = useReactRouterAdapter();
+
   return (
-    <Deck>
+    <Deck router={router}>
       <Slides>
         <Slide id="intro" component={Intro} />
         <Slide id="architecture" component={Architecture} />
@@ -133,3 +154,9 @@ function MyPresentation() {
   );
 }
 ```
+
+Under the hood, `useReactRouterAdapter`:
+
+1. Calls React Router hooks (`useNavigate`, `useLocation`, `useSearchParams`).
+2. Passes their values into `createReactRouterAdapter`.
+3. Returns the adapter object for `<Deck router={...} />`.
