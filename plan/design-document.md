@@ -3,7 +3,8 @@
 ## Overview
 
 1. A headless presentation engine for React.
-2. A theming system that works with Tailwind CSS and shadcn-ui conventions.
+2. A theming model based on scoped CSS variables, designed to work with Tailwind
+   CSS and shadcn-ui conventions.
 
 Developers import it into any React project and compose slides using React
 components.
@@ -30,13 +31,125 @@ them, or write themes from scratch.
 
 ## Technical stack
 
-1. Core: React 19+
-2. Routing: React Router DOM v7 (default adapter)
-3. Language: TypeScript v5+
-4. Styling: Tailwind CSS v4 + shadcn/ui
-5. State sync: BroadcastChannel API (native browser API)
-6. Animation: Framer Motion v12+
-7. Turborepo: monorepo management and build system v2+
+1. Core engine
+   1. React 19+
+   2. TypeScript v5+
+   3. Routing: React Router DOM v7 (default adapter)
+   4. State sync: BroadcastChannel API (native browser API)
+   5. Animation: Framer Motion v12+
+2. Default UI helpers
+   1. Tailwind CSS v4
+   2. shadcn/ui token conventions (semantic Tailwind utilities backed by CSS
+      variables)
+3. Tooling
+   1. Turborepo: monorepo management and build system v2+
+
+## Styling and theming
+
+### Styling scopes
+
+Overture renders content under two explicit wrapper elements:
+
+1. Slides are rendered under `.overture-slides`.
+2. Overture system UI is rendered under `.overture-ui`.
+
+Both wrappers can use the same Tailwind utilities, but resolve semantic colors
+from different CSS variable values.
+
+Slides are owned by the host application. Overture system UI is owned by the
+library.
+
+### CSS variable contract
+
+Overture uses shadcn-style semantic tokens such as:
+
+1. `--background`, `--foreground`
+2. `--muted`, `--muted-foreground`
+3. `--border`, `--ring`
+4. `--primary`, `--primary-foreground`
+5. `--radius`
+
+The library does not set tokens on `:root`. Token values are scoped under
+`.overture-ui` and optionally under `.overture-slides`.
+
+### CSS delivery
+
+The package ships CSS files that the host can import:
+
+1. `overture-deck/styles/base.css`
+   1. Defines the scope wrapper classes.
+   2. Defines the portal target element used by system UI.
+2. `overture-deck/styles/ui-dark.css`
+3. `overture-deck/styles/ui-light.css`
+4. `overture-deck/styles/slides-default.css`
+
+Host apps can import a base file and one or more theme files.
+
+Example:
+
+```tsx
+import "overture-deck/styles/base.css";
+import "overture-deck/styles/ui-dark.css";
+```
+
+### Portal target for system UI
+
+Some UI primitives render their floating layers using a portal (for example:
+popovers, dialogs, tooltips).
+
+If those layers are portaled outside `.overture-ui`, they stop inheriting
+`.overture-ui` token values.
+
+To keep system UI theming consistent, `Deck` renders a portal target element
+inside `.overture-ui`. System UI code should portal into that element.
+
+Example shape:
+
+```tsx
+function Deck(props: DeckProps) {
+  return (
+    <div className="overture-root">
+      <div className={"overture-slides " + (props.slidesClassName ?? "")}>
+        {/* ... */}
+      </div>
+      <div className={"overture-ui " + (props.uiClassName ?? "")}>
+        <div data-overture-ui-portal />
+        {props.children}
+      </div>
+    </div>
+  );
+}
+```
+
+System UI helpers can expose a hook that returns the portal target element so
+that overlays can portal consistently.
+
+### Tailwind and shadcn-ui dependency boundary
+
+1. The core engine does not require Tailwind or shadcn-ui.
+2. Default UI helpers are designed for Tailwind + shadcn-ui semantics.
+3. Host apps without Tailwind can still use the engine by writing their own UI
+   components and styling.
+
+### `slidesClassName`
+
+`slidesClassName` allows the host app to apply a modifier class to the
+`.overture-slides` wrapper without adding an extra wrapper element.
+
+Use cases:
+
+1. Opt into a packaged slide theme.
+2. Apply organization-specific slide scoping styles.
+3. Toggle print or recording styles for slides.
+
+Example:
+
+```tsx
+<Deck slidesClassName="overture-slides--my-theme">
+  <AudienceViewport />
+  <AudienceOverlay />
+</Deck>
+```
 
 ## Overture Engine
 
@@ -110,6 +223,8 @@ Deck
 3. Render two separate subtrees:
    1. Slide content subtree: renders the active slide's `component`.
    2. Overture UI subtree: renders system UI (presenter controls, overlays).
+   3. Render a portal target element inside the Overture UI subtree for portaled
+      system UI layers.
 4. Attach keyboard listeners and delegate navigation to `useDeck`.
 
 DeckOutline
@@ -139,6 +254,7 @@ AudienceOverlay
 2. Render inside the `.overture-ui` styling scope.
 3. Not render slide content.
 4. Not participate in slide transitions by default.
+5. Portal floating layers into the Overture UI portal target.
 
 #### Rendering model
 
@@ -155,14 +271,18 @@ how to render transitions using Framer Motion.
 
 Transition lifecycle:
 
-1. A navigation action occurs (keyboard, UI, browser history, URL edit, broadcast sync).
+1. A navigation action occurs (keyboard, UI, browser history, URL edit,
+   broadcast sync).
 2. The router adapter updates the URL.
-3. `useDeck` reads the next route state via the adapter and resolves slide ids into registry entries.
-4. `useDeck` computes a `DeckTransition` by comparing the previous route-derived state to the next route-derived state.
+3. `useDeck` reads the next route state via the adapter and resolves slide ids
+   into registry entries.
+4. `useDeck` computes a `DeckTransition` by comparing the previous route-derived
+   state to the next route-derived state.
 5. `AudienceViewport` renders:
    1. The entering slide when `enteringSlideId` resolves.
    2. The leaving slide when `leavingSlideId` resolves.
-6. `AudienceViewport` uses `AnimatePresence` to animate the leaving slide out and the entering slide in.
+6. `AudienceViewport` uses `AnimatePresence` to animate the leaving slide out
+   and the entering slide in.
 7. When the exit animation completes, the leaving slide unmounts.
 
 `DeckTransition` has this shape:
@@ -236,11 +356,13 @@ Future ideas (do not implement for now):
 
 1. Add `DeckTransition.id: number` as a monotonically increasing sequence.
    1. It allows consumers to ignore stale or out-of-order transitions.
-   2. It provides a stable identifier for logging and debugging navigation sequences.
+   2. It provides a stable identifier for logging and debugging navigation
+      sequences.
 2. Add `DeckTransition.timestampMs: number`.
    1. It provides timing context for analytics and debugging.
 3. Add a gesture initiator for swipe navigation.
-   1. It allows distinguishing pointer-driven navigation from keyboard navigation.
+   1. It allows distinguishing pointer-driven navigation from keyboard
+      navigation.
 
 #### Navigation
 
