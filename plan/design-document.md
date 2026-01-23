@@ -44,6 +44,67 @@ them, or write themes from scratch.
 3. Tooling
    1. Turborepo: monorepo management and build system v2+
 
+## Repository structure
+
+The repository is a monorepo managed by Turborepo.
+
+1. `packages/overture-deck` is the library package.
+   1. It is the only package intended to be published.
+   2. It contains the core engine and optional UI helpers.
+2. `apps/minimal` is a demo application.
+   1. It uses Vite.
+   2. It depends on `overture-deck` using a workspace dependency.
+   3. It implements slide content and wires up routing.
+
+Proposed top-level structure:
+
+```text
+apps/
+  minimal/
+packages/
+  overture-deck/
+plan/
+```
+
+### Single package and optional pieces
+
+`overture-deck` is shipped as one package.
+
+1. The core engine is usable without importing any default UI helpers.
+2. Default UI helpers can be ignored by consumers who bring their own UI.
+3. Bundlers can tree-shake unused exports, but consumers still install a single dependency.
+
+### Entry points
+
+The package uses subpath entry points so that consumers can choose what they import.
+
+1. Main engine API
+   1. `import { Deck, DeckOutline, Slide } from "overture-deck"`
+2. Audience helpers
+   1. `import { AudienceViewport, AudienceOverlay } from "overture-deck/audience"`
+3. Router adapters
+   1. `import { useReactRouterAdapter } from "overture-deck/router/react-router"`
+   2. `import { DeckRouterAdapter } from "overture-deck/router/types"`
+4. Styles
+   1. `import "overture-deck/styles/base.css"`
+   2. `import "overture-deck/styles/ui-dark.css"`
+
+### Development workflow
+
+Turborepo coordinates local development between the library and demo apps.
+
+1. `apps/minimal` runs a dev server.
+2. `packages/overture-deck` runs TypeScript builds and emits types.
+3. Changes to `packages/overture-deck` are consumed by `apps/minimal` through the workspace dependency.
+
+### Demo app scope
+
+`apps/minimal` exists to verify the library API while it is being built.
+
+1. It defines a small slide deck in code.
+2. It uses the default router adapter.
+3. It opts into default UI helpers and theme CSS.
+
 ## Styling and theming
 
 ### Styling scopes
