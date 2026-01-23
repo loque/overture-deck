@@ -70,7 +70,8 @@ them, or write themes from scratch.
 3. A `Slide` declaration is an addressable unit plus a content component:
    1. `id` is a stable identifier used for navigation and deep links.
    2. `component` renders the slide content.
-4. Slide declarations define a registry.
+4. The engine reads the declared slides and builds an ordered mapping from id to
+   slide content.
 5. The engine can render more than one slide at a time during navigation:
    1. It may render both the outgoing slide and the incoming slide.
    2. The active slide is still selected by `id`.
