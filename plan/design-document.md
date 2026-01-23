@@ -152,6 +152,13 @@ Keys:
 The keyboard listener ignores key presses when the event target is a text input,
 textarea, or content-editable element.
 
+#### UI navigation
+
+1. Overture UI navigation controls (Prev/Next buttons in the floating menu)
+   call the same navigation actions from `useDeck`.
+2. Those actions call `router.navigate(...)`.
+3. Rendering and transitions react to changes in the route-derived state.
+
 Example shape:
 
 ```tsx
