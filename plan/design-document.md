@@ -45,7 +45,7 @@ them, or write themes from scratch.
 1. Register slides from React composition
 2. Define a stable slide order and identify slides by id
 3. Support audience mode and presenter mode:
-   1. Both modes render the same slide content for the current slide.
+   1. Both modes render the same slide content for the active slide.
    2. Presenter mode can expose presenter-only data for UI composition (for
       example: speaker notes, next slide preview, timer).
    3. Audience mode does not expose or render presenter-only data.
@@ -65,26 +65,63 @@ them, or write themes from scratch.
 
 ### Deck, Slides, Slide
 
-1. Decks are declared in JSX.
-2. Slides are declared as children of a `Slides` wrapper.
-3. A `Slide` declaration is an addressable unit plus a content component:
-   1. `id` is a stable identifier used for navigation and deep links.
-   2. `component` renders the slide content.
-4. The engine reads the declared slides and builds an ordered mapping from id to
-   slide content.
-5. The engine can render more than one slide at a time during navigation:
-   1. It may render both the outgoing slide and the incoming slide.
-   2. The active slide is still selected by `id`.
-6. This keeps slide transitions possible without changing how slides are
-   declared.
+`Deck`, `Slides`, and `Slide` define the authoring surface. The runtime logic is
+owned by `useDeck`. The `Deck` component is a thin provider wrapper around that
+hook.
 
-> Note: slide declarations provide addressing (`id` -> slide content). Rendering
-> can temporarily include multiple slides when navigating.
+#### Deck state
+
+Slide registry:
+
+- Slide registration entry: `{ id, component }`
+  - `id` is a stable identifier used for navigation and deep links.
+  - `component` renders the slide content.
+- Registry representation:
+  - ordered list of slide entries, derived from `<Slides>` / `<Slide>`
+  - lookup by `id` for navigation
+
+This registry is the source for ordering and for resolving a `slideId` from the
+URL into a renderable slide.
+
+Active slide:
+
+- Active slide:
+  - `activeSlideId`
+  - `activeSlide` (resolved from the registry)
+
+#### Responsibilities by component
+
+Deck
+
+1. Provide deck context to descendants.
+2. Call `useDeck` to build the engine state from declared slides.
+3. Render two separate subtrees:
+   1. Slide content subtree: renders the active slide's `component`.
+   2. Overture UI subtree: renders system UI (presenter controls, overlays).
+
+Slides
+
+1. Provide a single place to declare slide order.
+2. Act as a structural wrapper for `Slide` declarations.
+
+Slide
+
+1. Declare an addressable slide entry.
+2. Carry `{ id, component }`.
+3. Not render slide content directly. `Deck` renders the slide's `component`
+   when the slide is active.
+
+#### Rendering model
+
+The engine can render more than one slide during navigation (for example,
+outgoing + incoming). The active slide is still selected by `id`.
+
+This keeps slide transitions possible without changing how slides are declared.
 
 Example shape:
 
 ```tsx
-function DeckApp() {
+function MyPresentation() {
   return (
     <Deck>
       <Slides>
