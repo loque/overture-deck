@@ -1,3 +1,3 @@
 export function App() {
-  return "Hello";
+  return <div className="bg-red-500">Hello World!</div>;
 }
