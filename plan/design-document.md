@@ -63,9 +63,9 @@ them, or write themes from scratch.
 11. Expose enough state for apps to build their own UI (mode, slide id,
     step, total steps, navigation availability)
 
-### Deck, Slides, Slide
+### Deck, DeckOutline, Slide
 
-`Deck`, `Slides`, and `Slide` define the authoring surface. The runtime logic is
+`Deck`, `DeckOutline`, and `Slide` define the authoring surface. The runtime logic is
 owned by `useDeck`. The `Deck` component is a thin provider wrapper around that
 hook.
 
@@ -76,7 +76,7 @@ hook.
       1. `id` is a stable identifier used for navigation and deep links.
       2. `component` renders the slide content.
    2. Registry representation
-      1. Ordered list of slide entries, derived from `<Slides>` / `<Slide>`.
+      1. Ordered list of slide entries, derived from `<DeckOutline>` / `<Slide>`.
       2. Lookup by `id` for navigation.
 
 2. Active slide
@@ -111,7 +111,7 @@ Deck
    2. Overture UI subtree: renders system UI (presenter controls, overlays).
 4. Attach keyboard listeners and delegate navigation to `useDeck`.
 
-Slides
+DeckOutline
 
 1. Provide a single place to declare slide order.
 2. Act as a structural wrapper for `Slide` declarations.
@@ -155,7 +155,7 @@ This keeps slide transitions possible without changing how slides are declared.
 Example shape:
 
 ```tsx
-import { Deck, Slide, Slides } from "overture-deck";
+import { Deck, Slide, DeckOutline } from "overture-deck";
 import { useReactRouterAdapter } from "overture-deck/router/react-router";
 
 function MyPresentation() {
@@ -163,11 +163,11 @@ function MyPresentation() {
 
   return (
     <Deck router={router}>
-      <Slides>
+      <DeckOutline>
         <Slide id="intro" component={Intro} />
         <Slide id="architecture" component={Architecture} />
         <Slide id="demo" component={Demo} />
-      </Slides>
+      </DeckOutline>
     </Deck>
   );
 }
