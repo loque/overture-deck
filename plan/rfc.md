@@ -233,21 +233,22 @@ Overture does not enforce or assume any styling conventions inside slide compone
 
 Modes are path segments, not query params.
 
-- Base: `/:mode/:slideId`
-  - `mode` is `audience` or `presenter`
-  - Example: `/audience/intro`, `/presenter/intro`
-
-- Steps: `/:mode/:slideId?step=2`
+1. Presenter route is slide and step addressable:
+1. `presenter/:slideId`
+1. `presenter/:slideId?step=2`
+1. Audience route is passive and does not encode slide or step:
+1. `/audience`
 
 **Redirects and landing behavior**
 
-- Visiting `/` redirects to the first slide in audience mode: `/audience/<firstSlideId>`.
-- Visiting `/:mode` redirects to the first slide for that mode: `/:mode/<firstSlideId>`.
+1. Visiting `/` redirects to the first slide in presenter mode: `/presenter/<firstSlideId>`.
+2. Visiting `/presenter` redirects to `/presenter/<firstSlideId>`.
+3. Visiting `/audience/<anything>` redirects to `/audience`.
 
 **Deep linking**
 
-- Reloading at `/audience/architecture?step=3` restores the exact state immediately.
-- Reloading at `/presenter/architecture?step=3` does the same in presenter mode.
+1. Reloading at `/presenter/architecture?step=3` restores the exact state immediately.
+2. Reloading at `/audience` restores audience mode and waits for presenter state sync.
 
 ### 4.2 Slide and step primitives
 
@@ -282,20 +283,22 @@ Modes are path segments, not query params.
 
 **Source of truth**
 
-- Presenter dominance: presenter tabs act as leaders
-- Audience tabs act as followers when a presenter exists
+1. Presenter tabs act as leaders.
+2. Audience tabs are always followers and never drive navigation.
 
 **Behavior**
 
-- When an audience tab opens and a presenter exists, it receives immediate sync to presenter state
-- Multiple presenter tabs stay in lock step
-- A new presenter tab requests current state from existing peers on load
+1. When an audience tab opens and a presenter exists, it receives immediate sync to presenter state.
+2. When an audience tab opens and no presenter exists, it renders a `Waiting for presenter` screen.
+3. When an audience tab loses presenter sync after being connected, it renders disconnected UI and keeps the last synced slide and step visible.
+4. Multiple presenter tabs stay in lock step.
+5. A new presenter tab requests current state from existing peers on load.
 
 **Speaker notes**
 
-- Notes are provided as data via the `notes` prop on `Slide`
-- Notes are never rendered in audience mode
-- Presenter mode can access notes through presenter APIs and render them as needed
+1. Notes are provided as data via the `notes` prop on `Slide`.
+2. Notes are never rendered in audience mode.
+3. Presenter mode can access notes through presenter APIs and render them as needed.
 
 ### 4.4 Presenter interface as composable atoms
 
@@ -328,10 +331,10 @@ Key responsibilities:
 
 Suggested interface shape:
 
-- `getRouteState(): { mode: 'audience' | 'presenter'; slideId: string; step: number }`
-- `navigate(next: { mode: 'audience' | 'presenter'; slideId: string; step: number }, opts?: { replace?: boolean }): void`
-- `subscribe(listener: () => void): () => void`
-- Optional: `getBasePath?(): string` if the adapter needs to report the mount path
+1. `getRouteState(): { mode: 'audience' } | { mode: 'presenter'; slideId: string; step: number }`
+2. `navigatePresenter(next: { slideId: string; step: number }, opts?: { replace?: boolean }): void`
+3. `subscribe(listener: () => void): () => void`
+4. Optional: `getBasePath?(): string` if the adapter needs to report the mount path
 
 ### 5.3 Shipping strategy for MVP
 
@@ -413,7 +416,7 @@ import { Demo } from "./slides/Demo";
 export default function DeckApp() {
   const router = createReactRouterAdapter({
     modes: ["audience", "presenter"],
-    defaultMode: "audience",
+    defaultMode: "presenter",
   });
 
   return (
@@ -438,7 +441,7 @@ export default function DeckApp() {
 
 Example URLs when the deck is mounted under `/some-path`:
 
-- Audience first slide: `/some-path/audience/intro`
-- Presenter first slide: `/some-path/presenter/intro`
-- With steps: `/some-path/audience/architecture?step=3`
-- Print: `/some-path/audience/print`
+1. Audience route: `/some-path/audience`
+2. Presenter first slide: `/some-path/presenter/intro`
+3. Presenter with steps: `/some-path/presenter/architecture?step=3`
+4. Print: `/some-path/audience/print`

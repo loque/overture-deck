@@ -224,15 +224,19 @@ Example:
       example: speaker notes, next slide preview, timer).
    3. Audience mode does not expose or render presenter-only data.
    4. Presenter mode can drive navigation.
-   5. Audience mode can follow presenter navigation when a presenter is present.
+   5. Audience mode is read-only and never drives navigation.
+   6. Audience mode route does not encode slide or step; slide and step are
+      derived from synchronized presenter state.
+   7. Audience mode shows `Waiting for presenter` when no presenter is online.
+   8. Audience mode shows disconnected UI when presenter sync is lost.
 4. Navigate to next/previous slide
 5. Support steps within a slide
 6. Advance to the next step, then move to the next slide when steps are
    exhausted
 7. Go back to the previous step, then move to the previous slide when stepping
    past the start
-8. Deep link to a specific slide and step
-9. Restore the same slide and step on page reload
+8. Deep link presenter mode to a specific slide and step
+9. Restore presenter slide and step on page reload
 10. Keep multiple tabs in sync without requiring a server
 11. Expose enough state for apps to build their own UI (mode, slide id, step,
     total steps, navigation availability)
@@ -261,18 +265,24 @@ around that hook.
 #### Router adapter
 
 1. Read route state: `getRouteState()`
-   1. Returns `{ mode, slideId, step }`.
-   2. `useDeck` resolves `slideId` into the active slide.
-   3. Keeps parsing rules (path segments vs query params, defaults, coercion
+   1. Returns either `{ mode: "audience" }` or
+      `{ mode: "presenter", slideId, step }`.
+   2. In presenter mode, `useDeck` resolves `slideId` into the active slide.
+   3. In audience mode, `useDeck` derives active slide and step from
+      synchronized presenter state.
+   4. Keeps parsing rules (path segments vs query params, defaults, coercion
       like step → number) inside the adapter.
 2. Navigate: `navigate(next, opts?)`
-   1. Writes a new URL for `{ mode, slideId, step }`.
-   2. Supports `replace`.
+   1. Presenter mode writes a new URL for `{ mode: "presenter", slideId,
+step }`.
+   2. Audience mode never writes slide and step to the URL.
+   3. Supports `replace`.
 3. Subscribe: `subscribe(listener)`
    1. Notifies `useDeck` when the location changes.
    2. Keeps back/forward and manual URL edits in sync.
 4. Build links: `createHref(next)`
-   1. Produces a URL string for `{ mode, slideId, step }`.
+   1. Produces a URL string for either `{ mode: "audience" }` or
+      `{ mode: "presenter", slideId, step }`.
    2. Used for link rendering and copy-to-clipboard style UI.
 
 #### Responsibilities by component
@@ -311,7 +321,7 @@ AudienceViewport
 
 AudienceOverlay
 
-1. Render audience mode UI controls (for example: floating navigation).
+1. Render audience mode status UI (waiting and disconnected states).
 2. Render inside the `.overture-ui` styling scope.
 3. Not render slide content.
 4. Not participate in slide transitions by default.
@@ -334,17 +344,19 @@ Transition lifecycle:
 
 1. A navigation action occurs (keyboard, UI, browser history, URL edit,
    broadcast sync).
-2. The router adapter updates the URL.
-3. `useDeck` reads the next route state via the adapter and resolves slide ids
-   into registry entries.
-4. `useDeck` computes a `DeckTransition` by comparing the previous route-derived
+2. In presenter mode, the router adapter updates the URL.
+3. In audience mode, synchronized presenter state updates the active slide and
+   step.
+4. `useDeck` reads the next route state via the adapter and resolves slide ids
+   into registry entries in presenter mode.
+5. `useDeck` computes a `DeckTransition` by comparing the previous route-derived
    state to the next route-derived state.
-5. `AudienceViewport` renders:
+6. `AudienceViewport` renders:
    1. The entering slide when `enteringSlideId` resolves.
    2. The leaving slide when `leavingSlideId` resolves.
-6. `AudienceViewport` uses `AnimatePresence` to animate the leaving slide out
+7. `AudienceViewport` uses `AnimatePresence` to animate the leaving slide out
    and the entering slide in.
-7. When the exit animation completes, the leaving slide unmounts.
+8. When the exit animation completes, the leaving slide unmounts.
 
 `DeckTransition` has this shape:
 
@@ -429,10 +441,11 @@ Future ideas (do not implement for now):
 
 1. Keyboard navigation
    1. `Deck` attaches a `keydown` listener.
-   2. The listener calls navigation actions from `useDeck`.
-   3. Navigation actions call `router.navigate(...)`.
+   2. In presenter mode, the listener calls navigation actions from `useDeck`.
+   3. In presenter mode, navigation actions call `router.navigate(...)`.
    4. `useDeck` updates state by reading route state from the router adapter.
-   5. Rendering and transitions react to changes in the route-derived state.
+   5. Rendering and transitions react to route-derived state changes in
+      presenter mode and synchronized state changes in audience mode.
    6. The listener ignores key presses when the event target is a text input,
       textarea, or content-editable element.
 
@@ -442,10 +455,17 @@ Future ideas (do not implement for now):
    3. `Space` behaves the same as `ArrowRight`.
 
 2. UI navigation
-   1. Overture UI navigation controls (Prev/Next buttons in the floating menu)
-      call the same navigation actions from `useDeck`.
+   1. Presenter UI navigation controls call the same navigation actions from
+      `useDeck`.
    2. Those actions call `router.navigate(...)`.
    3. Rendering and transitions react to changes in the route-derived state.
+
+3. Audience mode behavior
+   1. Audience mode does not expose local navigation controls.
+   2. Audience mode applies broadcast sync state as the source for active slide
+      and step.
+   3. Audience mode renders waiting UI before first sync and disconnected UI
+      after sync loss.
 
 Example shape:
 
