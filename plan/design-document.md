@@ -19,10 +19,9 @@ Overture exists to provide a small, type safe engine for:
 
 **Goal**: Create a headless, type safe, React first presentation library.
 
-**Philosophy**: Provide state, synchronization, and routing primitives (Layer
-
-1. and optional, replaceable components for visual layout and structure (Layer
-   2). For MVP, ship as a single package with clear internal boundaries.
+**Philosophy**: Provide state, synchronization, routing, and presentation UI as
+package exports with clear boundaries. For MVP, keep runtime and UI in
+`packages/core` and defer theme packages to a follow-up change.
 
 ## Overview
 
@@ -55,7 +54,9 @@ them, or write themes from scratch.
 
 ## Architecture summary
 
-### Layer 1: Core engine
+### Package architecture
+
+`packages/core` is the runtime package and the source of the main public API.
 
 **Responsibilities**
 
@@ -69,21 +70,17 @@ them, or write themes from scratch.
 
 **Exports**
 
-1. Authoring primitives: `<Deck>`, `<Slide>`, `<Step>`
-2. Runtime hooks: `useDeck`, `useSlide`, `useStep`, `usePresenter`,
+1. Core authoring primitives: `<Deck>`, `<DeckOutline>`, `<Slide>`, `<Step>`,
+   `<SpeakerNotes>`
+2. Audience API: `<AudienceViewport>`
+3. Presenter API (subpath): `<PresenterUI>`, `<CurrentSlideDisplay>`,
+   `<NextSlideDisplay>`, `<SpeakerNotesDisplay>`, `<TimerDisplay>`,
+   `<PresenterControls>`
+4. Runtime hooks: `useDeck`, `useSlide`, `useStep`, `usePresenter`,
    `useBroadcast`
-3. Presenter components: `<CurrentSlideDisplay>`, `<NextSlideDisplay>`,
-   `<SpeakerNotesDisplay>`, `<TimerDisplay>`, `<PresenterControls>`
 
-### Layer 2: Default UI helpers (optional)
-
-1. `DeckFrame`
-2. `SlideFrame`
-3. `SlideBackground`
-4. `SlideGrid`
-5. `PresenterLayout`
-6. `PresenterPanels`
-7. Slide patterns: `TitleSlide`, `SplitSlide`, `CodeSlide`
+Theme packages are planned for later and are out of scope for this document
+revision.
 
 Slide sizing model:
 
@@ -92,14 +89,14 @@ Slide sizing model:
 
 ## Technical stack
 
-1. Core engine
+1. `packages/core`
    1. React 19+
    2. TypeScript v5+
    3. Routing: internal hash router (default), optionally implemented with
       React Router DOM hash-routing primitives
    4. State sync: BroadcastChannel API (native browser API)
    5. Animation: Framer Motion v12+
-2. Default UI helpers
+2. Theme packages (later)
    1. Tailwind CSS v4
    2. shadcn/ui token conventions (semantic Tailwind utilities backed by CSS
       variables)
@@ -110,9 +107,11 @@ Slide sizing model:
 
 The repository is a monorepo managed by Turborepo.
 
-1. `packages/overture-deck` is the library package.
-   1. It is the only package intended to be published.
-   2. It contains the core engine and optional UI helpers.
+1. `packages/core` is the runtime package.
+   1. It owns routing, state, synchronization, and runtime UI behavior.
+   2. It exports `Deck`, `DeckOutline`, `Slide`, `SpeakerNotes`,
+      `AudienceViewport`, and presenter APIs.
+   3. Its package name is `overture-deck`.
 2. `apps/minimal` is a demo application.
    1. It uses Vite.
    2. It depends on `overture-deck` using a workspace dependency.
@@ -124,27 +123,31 @@ Proposed top-level structure:
 apps/
   minimal/
 packages/
-  overture-deck/
+   core/
 plan/
 ```
 
-### Single package and optional pieces
+### Package boundaries
 
-`overture-deck` is shipped as one package.
+`packages/core` provides the published `overture-deck` package and all public
+entry points.
 
-1. The core engine is usable without importing any default UI helpers.
-2. Default UI helpers can be ignored by consumers who bring their own UI.
-3. Bundlers can tree-shake unused exports, but consumers still install a single dependency.
+1. `packages/core` provides runtime and UI primitives.
+2. `packages/core` defines stable public entry points (`overture-deck`,
+   `overture-deck/audience`, `overture-deck/presenter`, and styles).
+3. Theme packages are deferred and will be introduced separately.
 
 ### Entry points
 
 The package uses subpath entry points so that consumers can choose what they import.
 
 1. Main engine API
-   1. `import { Deck, DeckOutline, Slide } from "overture-deck"`
+   1. `import { Deck, DeckOutline, Slide, SpeakerNotes } from "overture-deck"`
 2. Audience helpers
-   1. `import { AudienceViewport, AudienceOverlay } from "overture-deck/audience"`
-3. Styles
+   1. `import { AudienceViewport } from "overture-deck/audience"`
+3. Presenter helpers
+   1. `import { PresenterUI, PresenterControls, TimerDisplay } from "overture-deck/presenter"`
+4. Styles
    1. `import "overture-deck/styles/base.css"`
    2. `import "overture-deck/styles/ui-dark.css"`
 
@@ -153,12 +156,12 @@ The package uses subpath entry points so that consumers can choose what they imp
 Turborepo coordinates local development between the library and demo apps.
 
 1. `apps/minimal` runs a dev server.
-2. `packages/overture-deck` runs TypeScript builds and emits types.
-3. Changes to `packages/overture-deck` are consumed by `apps/minimal` through the workspace dependency.
+2. `packages/core` runs TypeScript builds and emits types.
+3. Changes to `packages/core` are consumed by `apps/minimal` through the workspace dependency.
 
 ### Internal rule
 
-1. `core/` must not import from `theme-default/`
+1. `packages/core` must not import from theme packages
 2. Routing behavior must remain internal and hash-based by default
 
 ### Demo app scope
@@ -167,7 +170,7 @@ Turborepo coordinates local development between the library and demo apps.
 
 1. It defines a small slide deck in code.
 2. It uses the default internal hash router.
-3. It opts into default UI helpers and theme CSS.
+3. It composes `AudienceViewport` and `PresenterUI` and imports theme CSS.
 
 ## Styling and theming
 
@@ -247,13 +250,13 @@ function Deck(props: DeckProps) {
 ```
 
 System UI helpers can expose a hook that returns the portal target element so
-that overlays can portal consistently.
+that portaled UI can resolve tokens consistently.
 
 ### Tailwind and shadcn-ui dependency boundary
 
-1. The core engine does not require Tailwind or shadcn-ui.
-2. Default UI helpers are designed for Tailwind + shadcn-ui semantics.
-3. Host apps without Tailwind can still use the engine by writing their own UI
+1. `packages/core` does not require Tailwind or shadcn-ui.
+2. Theme packages are designed for Tailwind + shadcn-ui semantics.
+3. Host apps without Tailwind can still use the runtime by writing their own UI
    components and styling.
 
 ### `slidesClassName`
@@ -272,7 +275,7 @@ Example:
 ```tsx
 <Deck slidesClassName="overture-slides--my-theme">
   <AudienceViewport />
-  <AudienceOverlay />
+  <PresenterUI />
 </Deck>
 ```
 
@@ -291,8 +294,6 @@ Example:
    5. Audience mode is read-only and never drives navigation.
    6. Audience mode route does not encode slide or step; slide and step are
       derived from synchronized presenter state.
-   7. Audience mode shows `Waiting for presenter` when no presenter is online.
-   8. Audience mode shows disconnected UI when presenter sync is lost.
 4. Navigate to next/previous slide
 5. Support steps within a slide
 6. Advance to the next step, then move to the next slide when steps are
@@ -314,9 +315,11 @@ around that hook.
 #### Deck state
 
 1. Slide registry
-   1. Slide registration entry: `{ id, component }`
+   1. Slide registration entry: `{ id, component, notes }`
       1. `id` is a stable identifier used for navigation and deep links.
       2. `component` renders the slide content.
+      3. `notes` is declared through `SpeakerNotes` and feeds presenter
+         metadata.
    2. Registry representation
       1. Ordered list of slide entries, derived from `<DeckOutline>` /
          `<Slide>`.
@@ -354,7 +357,7 @@ Deck
 2. Call `useDeck` to build the engine state from declared slides.
 3. Render two separate subtrees:
    1. Slide content subtree: renders the active slide's `component`.
-   2. Overture UI subtree: renders system UI (presenter controls, overlays).
+   2. Overture UI subtree: renders system UI (presenter controls).
    3. Render a portal target element inside the Overture UI subtree for portaled
       system UI layers.
 4. Attach keyboard listeners and delegate navigation to `useDeck`.
@@ -367,7 +370,7 @@ DeckOutline
 Slide
 
 1. Declare an addressable slide entry.
-2. Carry `{ id, component }`.
+2. Carry `{ id, component, notes }` where `notes` comes from `SpeakerNotes`.
 3. Not render slide content directly. `Deck` renders the slide's `component`
    when the slide is active.
 
@@ -380,9 +383,9 @@ AudienceViewport
 5. Not impose styling beyond what is required to lay out and transition slides.
 6. Render what was passed to `Slide.component`.
 
-AudienceOverlay
+PresenterUI
 
-1. Render audience mode status UI (waiting and disconnected states).
+1. Render presenter mode controls and presenter-only runtime information.
 2. Render inside the `.overture-ui` styling scope.
 3. Not render slide content.
 4. Not participate in slide transitions by default.
@@ -525,26 +528,29 @@ Future ideas (do not implement for now):
    1. Audience mode does not expose local navigation controls.
    2. Audience mode applies broadcast sync state as the source for active slide
       and step.
-   3. Audience mode renders waiting UI before first sync and disconnected UI
-      after sync loss.
+   3. Audience mode remains read-only and only renders synchronized slide
+      content.
 
 Example shape:
 
 ```tsx
-import { Deck, Slide, DeckOutline } from "overture-deck";
-import { AudienceOverlay, AudienceViewport } from "overture-deck/audience";
+import { Deck, Slide, DeckOutline, SpeakerNotes } from "overture-deck";
+import { AudienceViewport } from "overture-deck/audience";
+import { PresenterUI } from "overture-deck/presenter";
 
 function MyPresentation() {
   return (
     <Deck>
       <DeckOutline>
-        <Slide id="intro" component={Intro} />
+        <Slide id="intro" component={Intro}>
+          <SpeakerNotes>Opening context and motivation</SpeakerNotes>
+        </Slide>
         <Slide id="architecture" component={Architecture} />
         <Slide id="demo" component={Demo} />
       </DeckOutline>
 
       <AudienceViewport />
-      <AudienceOverlay />
+      <PresenterUI />
     </Deck>
   );
 }
@@ -572,15 +578,18 @@ Chosen package name: `overture-deck`.
 
 ## Appendix: API sketch
 
-1. `Slide` receives its content as a component prop
-2. Speaker notes are provided via the `notes` prop
-3. Framer Motion is used throughout the library for transitions and animations
-4. `Deck` receives a presenter renderer
-5. The presenter renderer is responsible for composing presenter UI
+1. `DeckOutline` defines slide order declaratively
+2. `Slide` receives content via the `component` prop
+3. `SpeakerNotes` is declared as part of a slide definition
+4. `AudienceViewport` renders the audience-facing slide content
+5. `PresenterUI` is an opinionated composition of presenter primitives exported
+   from `overture-deck/presenter`
+6. Framer Motion is used throughout the library for transitions and animations
 
 ```tsx
-import { Deck, Slide } from "overture-deck";
-import { DefaultPresenterRenderer } from "overture-deck/components/presenter";
+import { Deck, Slide, DeckOutline, SpeakerNotes } from "overture-deck";
+import { AudienceViewport } from "overture-deck/audience";
+import { PresenterUI } from "overture-deck/presenter";
 
 import { Intro } from "./slides/Intro";
 import { Architecture } from "./slides/Architecture";
@@ -588,20 +597,21 @@ import { Demo } from "./slides/Demo";
 
 export default function DeckApp() {
   return (
-    <Deck presenterRenderer={DefaultPresenterRenderer}>
-      <Slide
-        id="intro"
-        component={Intro}
-        notes="Opening context and motivation"
-      />
+    <Deck>
+      <DeckOutline>
+        <Slide id="intro" component={Intro}>
+          <SpeakerNotes>Opening context and motivation</SpeakerNotes>
+        </Slide>
+        <Slide id="architecture" component={Architecture}>
+          <SpeakerNotes>
+            Explain internal hash routing and URL-driven state
+          </SpeakerNotes>
+        </Slide>
+        <Slide id="demo" component={Demo} />
+      </DeckOutline>
 
-      <Slide
-        id="architecture"
-        component={Architecture}
-        notes="Explain internal hash routing and URL-driven state"
-      />
-
-      <Slide id="demo" component={Demo} />
+      <AudienceViewport />
+      <PresenterUI />
     </Deck>
   );
 }
