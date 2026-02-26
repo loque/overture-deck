@@ -114,9 +114,11 @@ Example:
 
 The package uses style entry points and subpaths for authoring:
 
-1. Main API: `import { Deck, DeckOutline, Slide, SpeakerNotes } from "overture-deck"`
+1. Main API: `import { Deck, DeckOutline, Slide, SpeakerNotes } from
+"overture-deck"`
 2. Audience API: `import { AudienceViewport } from "overture-deck/audience"`
-3. Presenter API: `import { PresenterUI, PresenterControls, TimerDisplay } from "overture-deck/presenter"`
+3. Presenter API: `import { PresenterUI, PresenterControls, TimerDisplay } from
+"overture-deck/presenter"`
 4. Style imports:
    1. `import "overture-deck/styles/base.css"`
    2. `import "overture-deck/styles/ui-dark.css"`

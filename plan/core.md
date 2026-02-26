@@ -2,10 +2,10 @@
 
 ## 0. Why this exists
 
-Most presentation frameworks optimize for authoring plus a default UI that
-looks good out of the box. Overture targets a different problem: teams who want
-to bring their own UI and slide patterns, but need the hard parts to be correct
-and reusable.
+Most presentation frameworks optimize for authoring plus a default UI that looks
+good out of the box. Overture targets a different problem: teams who want to
+bring their own UI and slide patterns, but need the hard parts to be correct and
+reusable.
 
 Overture exists to provide a small, type safe core for:
 
@@ -20,8 +20,7 @@ Overture exists to provide a small, type safe core for:
 **Goal**: Create a headless, type safe, React first presentation library.
 
 **Philosophy**: Provide state, synchronization, routing, and presentation UI as
-package exports with clear boundaries. Keep core and UI in
-`packages/core`.
+package exports with clear boundaries. Keep core and UI in `packages/core`.
 
 ## Overview
 
@@ -32,9 +31,8 @@ Developers import it into any React project and compose slides using React
 components.
 
 The core is responsible for deck state and navigation flow: slide sequencing,
-navigation,
-step progression, presenter and audience modes, and cross-tab synchronization
-without requiring a server.
+navigation, step progression, presenter and audience modes, and cross-tab
+synchronization without requiring a server.
 
 Slides are fully customizable. Overture does not require a specific slide layout
 or presenter screen design.
@@ -74,16 +72,15 @@ or presenter screen design.
 3. Presenter API (subpath): `<PresenterUI>`, `<CurrentSlideDisplay>`,
    `<NextSlideDisplay>`, `<SpeakerNotesDisplay>`, `<TimerDisplay>`,
    `<PresenterControls>`
-4. Core hooks: `useDeck`, `useSlide`, `useStep`, `usePresenter`,
-   `useBroadcast`
+4. Core hooks: `useDeck`, `useSlide`, `useStep`, `usePresenter`, `useBroadcast`
 
 ## Technical stack
 
 1. `packages/core`
    1. React 19+
    2. TypeScript v5+
-   3. Routing: internal hash router (default), optionally implemented with
-      React Router DOM hash-routing primitives
+   3. Routing: internal hash router (default), optionally implemented with React
+      Router DOM hash-routing primitives
    4. State sync: BroadcastChannel API (native browser API)
    5. Animation: Framer Motion v12+
 2. Tooling
@@ -124,14 +121,16 @@ entry points.
 
 ### Entry points
 
-The package uses subpath entry points so that consumers can choose what they import.
+The package uses subpath entry points so that consumers can choose what they
+import.
 
 1. Main core API
    1. `import { Deck, DeckOutline, Slide, SpeakerNotes } from "overture-deck"`
 2. Audience helpers
    1. `import { AudienceViewport } from "overture-deck/audience"`
 3. Presenter helpers
-   1. `import { PresenterUI, PresenterControls, TimerDisplay } from "overture-deck/presenter"`
+   1. `import { PresenterUI, PresenterControls, TimerDisplay } from
+"overture-deck/presenter"`
 
 ### Development workflow
 
@@ -139,7 +138,8 @@ Turborepo coordinates local development between the library and demo apps.
 
 1. `apps/minimal` runs a dev server.
 2. `packages/core` runs TypeScript builds and emits types.
-3. Changes to `packages/core` are consumed by `apps/minimal` through the workspace dependency.
+3. Changes to `packages/core` are consumed by `apps/minimal` through the
+   workspace dependency.
 
 ### Internal rule
 
@@ -185,9 +185,9 @@ Styling, themes, CSS tokens, and Tailwind integration are documented in
 
 ### Deck, DeckOutline, Slide
 
-`Deck`, `DeckOutline`, and `Slide` define the authoring surface. The core
-logic is owned by `useDeck`. The `Deck` component is a thin provider wrapper
-around that hook.
+`Deck`, `DeckOutline`, and `Slide` define the authoring surface. The core logic
+is owned by `useDeck`. The `Deck` component is a thin provider wrapper around
+that hook.
 
 #### Deck state
 
@@ -209,8 +209,8 @@ around that hook.
 #### Internal hash router
 
 1. Read route state from the hash fragment.
-   1. Returns either `{ mode: "audience" }` or
-      `{ mode: "presenter", slideId, step }`.
+   1. Returns either `{ mode: "audience" }` or `{ mode: "presenter", slideId,
+step }`.
    2. In presenter mode, `useDeck` resolves `slideId` into the active slide.
    3. In audience mode, `useDeck` derives active slide and step from
       synchronized presenter state.
@@ -267,8 +267,9 @@ PresenterUI
 
 #### Rendering model
 
-The core can render more than one slide during navigation (for example,
-outgoing + incoming). The active slide is still selected by `id`.
+The core can render more than one slide during navigation (for example, outgoing
+
+- incoming). The active slide is still selected by `id`.
 
 This keeps slide transitions possible without changing how slides are declared.
 
