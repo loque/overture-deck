@@ -1,4 +1,5 @@
 {
+  "name": "overture",
   "packageManager": "bun@1.2.19",
   "scripts": {
     "build": "turbo run build",
