@@ -70,28 +70,11 @@ This allows Overture to enforce a consistent look for its system UI while still 
 - Runtime hooks: `useDeck`, `useSlide`, `useStep`, `usePresenter`, `useBroadcast`
 - Presenter components (styled, shadcn friendly): `<CurrentSlideDisplay>`, `<NextSlideDisplay>`, `<SpeakerNotesDisplay>`, `<TimerDisplay>`, `<PresenterControls>`
 
-**Responsibilities**
-
-- Deck state machine and invariants
-- Slide registry and order resolution
-- Step registry and step bounds
-- URL synchronization and restore on load
-- Inter tab sync with leader and follower logic
-- Presenter mode semantics and timer state
-
-**Exports**
-
-- Authoring primitives: `<Deck>`, `<Slide>`, `<Step>`
-- Runtime hooks: `useDeck`, `useSlide`, `useStep`, `usePresenter`, `useBroadcast`
-- Presenter components (styled, shadcn friendly): `<CurrentSlideDisplay>`, `<NextSlideDisplay>`, `<SpeakerNotesDisplay>`, `<TimerDisplay>`, `<PresenterControls>`
-
 ### 3.2 Layer 2: Default UI helpers (optional)
 
 For MVP, the package ships with a small default set of UI helpers and patterns. These assume Tailwind CSS + shadcn/ui and are designed to be easy to replace.
 
 All default UI helpers respect the **UI styling scope** described above and do not leak styles into slide content.
-
-For MVP, the package ships with a small default set of UI helpers and patterns. These assume Tailwind CSS + shadcn/ui and are designed to be easy to replace.
 
 **Default Layer 2 components (initial list)**
 
@@ -342,15 +325,6 @@ Single package, multiple entry points:
 
 - `overture-deck/router/react-router` exports the adapter and helpers to wire it up
 - `overture-deck/router/types` exports the interface types for custom adapters
-
-This avoids a monorepo and still preserves headless claims.
-
-### 5.3 Shipping strategy for MVP
-
-Single package, multiple entry points:
-
-- `overture/router/react-router` exports the adapter and hooks to wire it up
-- `overture/router/types` exports the interface types for custom adapters
 
 This avoids a monorepo and still preserves headless claims.
 
