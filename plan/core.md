@@ -20,7 +20,7 @@ Overture exists to provide a small, type safe core for:
 **Goal**: Create a headless, type safe, React first presentation library.
 
 **Philosophy**: Provide state, synchronization, routing, and presentation UI as
-package exports with clear boundaries. For MVP, keep runtime and UI in
+package exports with clear boundaries. Keep core and UI in
 `packages/core`.
 
 ## Overview
@@ -31,7 +31,8 @@ package exports with clear boundaries. For MVP, keep runtime and UI in
 Developers import it into any React project and compose slides using React
 components.
 
-The core is responsible for the deck runtime: slide sequencing, navigation,
+The core is responsible for deck state and navigation flow: slide sequencing,
+navigation,
 step progression, presenter and audience modes, and cross-tab synchronization
 without requiring a server.
 
@@ -41,19 +42,19 @@ or presenter screen design.
 ## Goals
 
 1. Work as a drop-in library for React projects with TypeScript
-2. Keep runtime behavior deterministic across presenter and audience modes
+2. Keep core behavior deterministic across presenter and audience modes
 3. Keep slide visuals fully customizable without requiring a specific slide
    layout system
 4. Expose headless and composable presenter primitives
 5. Support presenter and audience modes with synchronization that does not
    require a server
-6. Provide a deck runtime with predictable navigation and step progression
+6. Provide predictable navigation and step progression in core
 
 ## Architecture summary
 
 ### Package architecture
 
-`packages/core` is the runtime package and the source of the main public API.
+`packages/core` is the core package and the source of the main public API.
 
 **Responsibilities**
 
@@ -73,7 +74,7 @@ or presenter screen design.
 3. Presenter API (subpath): `<PresenterUI>`, `<CurrentSlideDisplay>`,
    `<NextSlideDisplay>`, `<SpeakerNotesDisplay>`, `<TimerDisplay>`,
    `<PresenterControls>`
-4. Runtime hooks: `useDeck`, `useSlide`, `useStep`, `usePresenter`,
+4. Core hooks: `useDeck`, `useSlide`, `useStep`, `usePresenter`,
    `useBroadcast`
 
 ## Technical stack
@@ -92,8 +93,8 @@ or presenter screen design.
 
 The repository is a monorepo managed by Turborepo.
 
-1. `packages/core` is the runtime package.
-   1. It owns routing, state, synchronization, and runtime UI behavior.
+1. `packages/core` is the core package.
+   1. It owns routing, state, synchronization, and presentation UI behavior.
    2. It exports `Deck`, `DeckOutline`, `Slide`, `SpeakerNotes`,
       `AudienceViewport`, and presenter APIs.
    3. Its package name is `overture-deck`.
@@ -117,7 +118,7 @@ plan/
 `packages/core` provides the published `overture-deck` package and all public
 entry points.
 
-1. `packages/core` provides runtime and UI primitives.
+1. `packages/core` provides core and UI primitives.
 2. `packages/core` defines stable public entry points (`overture-deck`,
    `overture-deck/audience`, and `overture-deck/presenter`).
 
@@ -146,7 +147,7 @@ Turborepo coordinates local development between the library and demo apps.
 
 ### Demo app scope
 
-`apps/minimal` exists to verify the library API while it is being built.
+`apps/minimal` exists to verify the library API.
 
 1. It defines a small slide deck in code.
 2. It uses the default internal hash router.
@@ -184,7 +185,7 @@ Styling, themes, CSS tokens, and Tailwind integration are documented in
 
 ### Deck, DeckOutline, Slide
 
-`Deck`, `DeckOutline`, and `Slide` define the authoring surface. The runtime
+`Deck`, `DeckOutline`, and `Slide` define the authoring surface. The core
 logic is owned by `useDeck`. The `Deck` component is a thin provider wrapper
 around that hook.
 
@@ -260,7 +261,7 @@ AudienceViewport
 
 PresenterUI
 
-1. Render presenter mode controls and presenter-only runtime information.
+1. Render presenter mode controls and presenter-only state and metadata.
 2. Not render slide content.
 3. Not participate in slide transitions by default.
 
@@ -362,7 +363,7 @@ Direction and type are derived from slide registry order:
 2. If indices differ by 1, `type` is `"adjacent"`.
 3. If indices differ by more than 1, `type` is `"jump"`.
 
-Future ideas (do not implement for now):
+Additional ideas:
 
 1. Add `DeckTransition.id: number` as a monotonically increasing sequence.
    1. It allows consumers to ignore stale or out-of-order transitions.
@@ -442,7 +443,7 @@ The npm name `overture` is taken.
 
 Chosen package name: `overture-deck`.
 
-## Open questions for later
+## Open questions
 
 1. Multi-device remote control sync (WebSocket or WebRTC)
 2. Multi-deck discovery across browser profiles
