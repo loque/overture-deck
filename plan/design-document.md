@@ -1,5 +1,29 @@
 # Overture Deck: Design Document
 
+## 0. Why this exists
+
+Most presentation frameworks optimize for authoring plus a default UI that
+looks good out of the box. Overture targets a different problem: teams who want
+to bring their own UI and slide patterns, but need the hard parts to be correct
+and reusable.
+
+Overture exists to provide a small, type safe engine for:
+
+1. Declarative slide registration without a manifest
+2. Deep linking and restore on reload
+3. Step logic that behaves consistently
+4. Presenter and audience synchronization without a server
+5. A composable presenter UI built from headless atoms
+
+## 1. Project overview
+
+**Goal**: Create a headless, type safe, React first presentation library.
+
+**Philosophy**: Provide state, synchronization, and routing primitives (Layer
+
+1. and optional, replaceable components for visual layout and structure (Layer
+   2). For MVP, ship as a single package with clear internal boundaries.
+
 ## Overview
 
 1. A headless presentation engine for React.
@@ -28,6 +52,43 @@ them, or write themes from scratch.
 5. Support presenter and audience modes with synchronization that does not
    require a server
 6. Provide a deck runtime with predictable navigation and step progression
+
+## Architecture summary
+
+### Layer 1: Core engine
+
+**Responsibilities**
+
+1. Deck state machine and invariants
+2. Slide registry and order resolution
+3. Step registry and step bounds
+4. URL synchronization and restore on load
+5. Inter-tab sync with leader and follower logic
+6. Presenter mode semantics and timer state
+7. Rendering boundaries for motion and styling scopes
+
+**Exports**
+
+1. Authoring primitives: `<Deck>`, `<Slide>`, `<Step>`
+2. Runtime hooks: `useDeck`, `useSlide`, `useStep`, `usePresenter`,
+   `useBroadcast`
+3. Presenter components: `<CurrentSlideDisplay>`, `<NextSlideDisplay>`,
+   `<SpeakerNotesDisplay>`, `<TimerDisplay>`, `<PresenterControls>`
+
+### Layer 2: Default UI helpers (optional)
+
+1. `DeckFrame`
+2. `SlideFrame`
+3. `SlideBackground`
+4. `SlideGrid`
+5. `PresenterLayout`
+6. `PresenterPanels`
+7. Slide patterns: `TitleSlide`, `SplitSlide`, `CodeSlide`
+
+Slide sizing model:
+
+1. Deck-level default: `<Deck size={{ width: 1280, height: 720 }} />`
+2. Per-slide override via `SlideFrame`
 
 ## Technical stack
 
@@ -94,6 +155,11 @@ Turborepo coordinates local development between the library and demo apps.
 1. `apps/minimal` runs a dev server.
 2. `packages/overture-deck` runs TypeScript builds and emits types.
 3. Changes to `packages/overture-deck` are consumed by `apps/minimal` through the workspace dependency.
+
+### Internal rule
+
+1. `core/` must not import from `theme-default/`
+2. Routing behavior must remain internal and hash-based by default
 
 ### Demo app scope
 
@@ -470,7 +536,7 @@ import { AudienceOverlay, AudienceViewport } from "overture-deck/audience";
 
 function MyPresentation() {
   return (
-      <Deck>
+    <Deck>
       <DeckOutline>
         <Slide id="intro" component={Intro} />
         <Slide id="architecture" component={Architecture} />
@@ -490,3 +556,60 @@ Under the hood, the internal hash router:
 2. Writes hash updates for presenter navigation and audience mode transitions.
 3. Subscribes to hash change events so `useDeck` reacts to browser history and
    manual hash edits.
+
+## Naming
+
+The npm name `overture` is taken.
+
+Chosen package name: `overture-deck`.
+
+## Open questions for later
+
+1. Multi-device remote control sync (WebSocket or WebRTC)
+2. CLI code generation of themes
+3. Multi-deck discovery across browser profiles
+4. Advanced theming tokens
+
+## Appendix: API sketch
+
+1. `Slide` receives its content as a component prop
+2. Speaker notes are provided via the `notes` prop
+3. Framer Motion is used throughout the library for transitions and animations
+4. `Deck` receives a presenter renderer
+5. The presenter renderer is responsible for composing presenter UI
+
+```tsx
+import { Deck, Slide } from "overture-deck";
+import { DefaultPresenterRenderer } from "overture-deck/components/presenter";
+
+import { Intro } from "./slides/Intro";
+import { Architecture } from "./slides/Architecture";
+import { Demo } from "./slides/Demo";
+
+export default function DeckApp() {
+  return (
+    <Deck presenterRenderer={DefaultPresenterRenderer}>
+      <Slide
+        id="intro"
+        component={Intro}
+        notes="Opening context and motivation"
+      />
+
+      <Slide
+        id="architecture"
+        component={Architecture}
+        notes="Explain internal hash routing and URL-driven state"
+      />
+
+      <Slide id="demo" component={Demo} />
+    </Deck>
+  );
+}
+```
+
+Example URLs when the deck is mounted under `/some-path`:
+
+1. Audience route: `/some-path#/audience`
+2. Presenter first slide: `/some-path#/presenter/intro`
+3. Presenter with steps: `/some-path#/presenter/architecture?step=3`
+4. Print: `/some-path#/audience/print`
