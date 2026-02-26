@@ -6,11 +6,11 @@ Most presentation frameworks optimize for authoring plus a default UI that looks
 
 Overture exists to provide a small, type safe engine for:
 
-- Declarative slide registration without a manifest
-- Deep linking and restore on reload
-- Step logic that behaves consistently
-- Presenter and audience synchronization without a server
-- A composable presenter UI built from headless atoms
+1. Declarative slide registration without a manifest
+2. Deep linking and restore on reload
+3. Step logic that behaves consistently
+4. Presenter and audience synchronization without a server
+5. A composable presenter UI built from headless atoms
 
 This is an RFC draft intended to guide an MVP build and keep the “headless and easy to modify” promise concrete.
 
@@ -26,12 +26,12 @@ This is an RFC draft intended to guide an MVP build and keep the “headless and
 
 ## 2. Technical stack
 
-- Core: React 19+
-- Routing: React Router DOM v7 (default adapter)
-- Language: TypeScript v5+
-- Styling: Tailwind CSS v4 + shadcn/ui
-- State sync: BroadcastChannel API (native browser API)
-- Animation: Framer Motion v12+
+1. Core: React 19+
+2. Routing: internal hash router (default)
+3. Language: TypeScript v5+
+4. Styling: Tailwind CSS v4 + shadcn/ui
+5. State sync: BroadcastChannel API (native browser API)
+6. Animation: Framer Motion v12+
 
 ---
 
@@ -43,8 +43,8 @@ This is an RFC draft intended to guide an MVP build and keep the “headless and
 
 The library defines two explicit styling scopes:
 
-- **Slide scope**: slide content rendered by the user
-- **UI scope**: Overture system UI (floating audience menu, presenter UI)
+1. **Slide scope**: slide content rendered by the user
+2. **UI scope**: Overture system UI (floating audience menu, presenter UI)
 
 Both scopes rely on the same Tailwind utilities, but resolve semantic styles from **different CSS variable sets**.
 
@@ -56,19 +56,19 @@ This allows Overture to enforce a consistent look for its system UI while still 
 
 **Responsibilities**
 
-- Deck state machine and invariants
-- Slide registry and order resolution
-- Step registry and step bounds
-- URL synchronization and restore on load
-- Inter tab sync with leader and follower logic
-- Presenter mode semantics and timer state
-- Rendering boundaries for motion and styling scopes
+1. Deck state machine and invariants
+2. Slide registry and order resolution
+3. Step registry and step bounds
+4. URL synchronization and restore on load
+5. Inter tab sync with leader and follower logic
+6. Presenter mode semantics and timer state
+7. Rendering boundaries for motion and styling scopes
 
 **Exports**
 
-- Authoring primitives: `<Deck>`, `<Slide>`, `<Step>`
-- Runtime hooks: `useDeck`, `useSlide`, `useStep`, `usePresenter`, `useBroadcast`
-- Presenter components (styled, shadcn friendly): `<CurrentSlideDisplay>`, `<NextSlideDisplay>`, `<SpeakerNotesDisplay>`, `<TimerDisplay>`, `<PresenterControls>`
+1. Authoring primitives: `<Deck>`, `<Slide>`, `<Step>`
+2. Runtime hooks: `useDeck`, `useSlide`, `useStep`, `usePresenter`, `useBroadcast`
+3. Presenter components (styled, shadcn friendly): `<CurrentSlideDisplay>`, `<NextSlideDisplay>`, `<SpeakerNotesDisplay>`, `<TimerDisplay>`, `<PresenterControls>`
 
 ### 3.2 Layer 2: Default UI helpers (optional)
 
@@ -78,35 +78,29 @@ All default UI helpers respect the **UI styling scope** described above and do n
 
 **Default Layer 2 components (initial list)**
 
-- `DeckFrame`
-  - Centers the current slide and applies deck level sizing.
-  - Exposes CSS variables like `--deck-width` and `--deck-height`.
-
-- `SlideFrame`
-  - A visual wrapper that sets per slide sizing and safe area padding.
-  - Intended usage: wrap slide content to control scale and framing.
-
-- `SlideBackground`
-  - Background layer slot (solid, gradient, image).
-
-- `SlideGrid`
-  - Optional alignment grid for authoring.
-
-- `PresenterLayout`
-  - A default presenter screen composition using presenter components.
-
-- `PresenterPanels`
-  - Simple layout blocks for notes, previews, and controls.
-
-- Slide patterns
-  - `TitleSlide`, `SplitSlide`, `CodeSlide`.
+1. `DeckFrame`
+  1. Centers the current slide and applies deck level sizing.
+  2. Exposes CSS variables like `--deck-width` and `--deck-height`.
+2. `SlideFrame`
+  1. A visual wrapper that sets per slide sizing and safe area padding.
+  2. Intended usage: wrap slide content to control scale and framing.
+3. `SlideBackground`
+  1. Background layer slot (solid, gradient, image).
+4. `SlideGrid`
+  1. Optional alignment grid for authoring.
+5. `PresenterLayout`
+  1. A default presenter screen composition using presenter components.
+6. `PresenterPanels`
+  1. Simple layout blocks for notes, previews, and controls.
+7. Slide patterns
+  1. `TitleSlide`, `SplitSlide`, `CodeSlide`.
 
 **How slide size is set**
 
-- Deck level default size: `<Deck size={{ width: 1280, height: 720 }} />`.
-- Per slide overrides: wrap slide content in `SlideFrame`.
-  - Example: `<SlideFrame size={{ width: 1920, height: 1080 }}>...</SlideFrame>`.
-  - If no override is provided, `SlideFrame` inherits the deck size.
+1. Deck level default size: `<Deck size={{ width: 1280, height: 720 }} />`.
+2. Per slide overrides: wrap slide content in `SlideFrame`.
+  1. Example: `<SlideFrame size={{ width: 1920, height: 1080 }}>...</SlideFrame>`.
+  2. If no override is provided, `SlideFrame` inherits the deck size.
 
 Design constraint: deleting these helpers from an app must not affect engine behavior.
 
@@ -118,11 +112,10 @@ Design constraint: deleting these helpers from an app must not affect engine beh
 
 The library renders content under two explicit wrapper elements:
 
-- Slides are wrapped in a container with class:
-  - `.overture-slides`
-
-- System UI is rendered under a container with class:
-  - `.overture-ui`
+1. Slides are wrapped in a container with class:
+  1. `.overture-slides`
+2. System UI is rendered under a container with class:
+  1. `.overture-ui`
 
 All Overture system UI (audience overlay, presenter UI) **must** render inside the `.overture-ui` subtree. Slides always render inside `.overture-slides`.
 
@@ -172,9 +165,9 @@ This approach enforces consistent theming for Overture UI while allowing slides 
 
 To make this model reliable, Overture system UI components must follow these rules:
 
-- Prefer semantic Tailwind utilities (`bg-background`, `text-foreground`, `text-muted-foreground`, `border-border`)
-- Avoid hardcoded palette utilities (`bg-red-500`, `text-blue-600`)
-- Avoid setting global CSS variables on `:root`
+1. Prefer semantic Tailwind utilities (`bg-background`, `text-foreground`, `text-muted-foreground`, `border-border`)
+2. Avoid hardcoded palette utilities (`bg-red-500`, `text-blue-600`)
+3. Avoid setting global CSS variables on `:root`
 
 Typography scale and spacing utilities are shared across scopes and are not theme-isolated. This is an accepted constraint.
 
@@ -184,9 +177,9 @@ Typography scale and spacing utilities are shared across scopes and are not them
 
 Slide content is owned entirely by the user.
 
-- Slides may use the same Tailwind theme as the app
-- Slides may rely on variables defined under `.overture-slides`
-- Slides may ignore Overture styling entirely and use any styling solution
+1. Slides may use the same Tailwind theme as the app
+2. Slides may rely on variables defined under `.overture-slides`
+3. Slides may ignore Overture styling entirely and use any styling solution
 
 Overture does not enforce or assume any styling conventions inside slide components beyond providing the `.overture-slides` wrapper.
 
@@ -198,71 +191,71 @@ Overture does not enforce or assume any styling conventions inside slide compone
 
 ### 4.1 Navigation and routing (no manifest strategy)
 
-- No slides.md and no manifest.json
-- The source of truth is derived from `<Deck>` children (specifically `<Slide>` elements)
+1. No slides.md and no manifest.json
+2. The source of truth is derived from `<Deck>` children (specifically `<Slide>` elements)
 
 **Reactive model**
 
-- The URL is the source of truth.
-- Rendering is derived from the current URL location.
-- Navigation updates the URL, which then updates what is rendered.
+1. The hash route is the source of truth.
+2. Rendering is derived from the current URL location.
+3. Navigation updates the URL, which then updates what is rendered.
 
 **Slide resolution**
 
-- `<Deck>` inspects its children and builds an internal registry of slides
-- The registry establishes route ids and ordering for next and prev
+1. `<Deck>` inspects its children and builds an internal registry of slides
+2. The registry establishes route ids and ordering for next and prev
 
 **URL structure**
 
-Modes are path segments, not query params.
+Modes are path segments in the hash fragment, not query params.
 
 1. Presenter route is slide and step addressable:
-1. `presenter/:slideId`
-1. `presenter/:slideId?step=2`
-1. Audience route is passive and does not encode slide or step:
-1. `/audience`
+  1. `#/presenter/:slideId`
+  2. `#/presenter/:slideId?step=2`
+2. Audience route is passive and does not encode slide or step:
+  1. `#/audience`
 
 **Redirects and landing behavior**
 
-1. Visiting `/` redirects to the first slide in presenter mode: `/presenter/<firstSlideId>`.
-2. Visiting `/presenter` redirects to `/presenter/<firstSlideId>`.
-3. Visiting `/audience/<anything>` redirects to `/audience`.
+1. Visiting `/` redirects to the first slide in presenter mode: `#/presenter/<firstSlideId>`.
+2. Visiting `#/presenter` redirects to `#/presenter/<firstSlideId>`.
+3. Visiting `#/audience/<anything>` redirects to `#/audience`.
 
 **Deep linking**
 
-1. Reloading at `/presenter/architecture?step=3` restores the exact state immediately.
-2. Reloading at `/audience` restores audience mode and waits for presenter state sync.
+1. Reloading at `#/presenter/architecture?step=3` restores the exact state immediately.
+2. Reloading at `#/audience` restores audience mode and waits for presenter state sync.
 
 ### 4.2 Slide and step primitives
 
 **Declarative steps**
 
-- `<Step>` renders children only when the active step is reached
+1. `<Step>` renders children only when the active step is reached
 
 **Imperative steps**
 
-- `useStep(count)` registers steps via logic rather than JSX
+1. `useStep(count)` registers steps via logic rather than JSX
 
 **Step logic**
 
-- Next on a slide with remaining steps increments step
-- Next on last step moves to next slide at step 0
-- Prev from a new slide lands on the last step of the previous slide
+1. Next on a slide with remaining steps increments step
+2. Next on last step moves to next slide at step 0
+3. Prev from a new slide lands on the last step of the previous slide
 
 **Transitions**
 
-- Expose route change direction (forward or backward) via context
-- Consumers can wrap slides with `AnimatePresence` and drive animations from direction
+1. Expose route change direction (forward or backward) via context
+2. Consumers can wrap slides with `AnimatePresence` and drive animations from direction
 
 ### 4.3 Presenter mode and synchronization
 
 **Mechanism**
 
-- BroadcastChannel API
+1. BroadcastChannel API
 
 **Topology**
 
-- Peer to peer between tabs
+1. Peer to peer between tabs
 
 **Source of truth**
 
@@ -287,48 +280,39 @@ Modes are path segments, not query params.
 
 Overture does not force a single presenter screen. It exports atomic components that users can arrange.
 
-- `<CurrentSlideDisplay />` live current slide view
-- `<NextSlideDisplay />` preview of next slide
-- `<SpeakerNotesDisplay />` notes for current slide
-- `<TimerDisplay />` elapsed time
-- `<PresenterControls />` pre styled next, prev, reset controls
+1. `<CurrentSlideDisplay />` live current slide view
+2. `<NextSlideDisplay />` preview of next slide
+3. `<SpeakerNotesDisplay />` notes for current slide
+4. `<TimerDisplay />` elapsed time
+5. `<PresenterControls />` pre styled next, prev, reset controls
 
 ---
 
-## 5. Routing as an adapter
+## 5. Internal hash routing
 
 ### 5.1 Recommendation
 
-Yes: ship a React Router DOM v7 adapter as the default, and expose a small adapter interface so others can implement their own.
+Yes: ship an internal hash router as the default so host apps do not need to wire Overture into their own routing.
 
-### 5.2 Adapter interface concept
+### 5.2 Route state model
 
-The engine should depend on a minimal interface, not on React Router directly.
+The engine owns route parsing and navigation for hash routes.
 
 Key responsibilities:
 
-- Read the current route state from the underlying router
-- Navigate by writing a new URL
-- Provide a way for the engine to react to location changes
-- Support mounting under any base path (the host app decides where the deck lives)
+1. Read the current hash route state.
+2. Navigate by writing the next hash route.
+3. React to browser hash changes.
+4. Preserve host app pathname and search params while changing only the hash fragment.
 
-Suggested interface shape:
+Internal state shape:
 
-1. `getRouteState(): { mode: 'audience' } | { mode: 'presenter'; slideId: string; step: number }`
-2. `navigatePresenter(next: { slideId: string; step: number }, opts?: { replace?: boolean }): void`
-3. `subscribe(listener: () => void): () => void`
-4. Optional: `getBasePath?(): string` if the adapter needs to report the mount path
+1. Presenter state: `{ mode: 'presenter'; slideId: string; step: number }`.
+2. Audience state: `{ mode: 'audience' }`.
 
-### 5.3 Shipping strategy for MVP
+### 5.3 Implementation detail
 
-Single package, multiple entry points:
-
-- `overture-deck/router/react-router` exports the adapter and helpers to wire it up
-- `overture-deck/router/types` exports the interface types for custom adapters
-
-This avoids a monorepo and still preserves headless claims.
-
----
+The default hash router can be implemented using `react-router-dom` hash-routing primitives, while keeping routing ownership internal to Overture.
 
 ## 6. Naming
 
@@ -346,14 +330,14 @@ Single repo, single published package, clear internal boundaries.
 
 Use conditional exports to keep imports tidy:
 
-- Main: `import { Deck, Slide } from 'overture-deck'`
-- Router: `import { ReactRouterAdapter } from 'overture-deck/router/react-router'`
-- Types: `import { DeckRouterAdapter } from 'overture-deck/router/types'`
+1. Main: `import { Deck, Slide } from 'overture-deck'`
+2. Audience helpers: `import { AudienceViewport, AudienceOverlay } from 'overture-deck/audience'`
+3. Styles: `import 'overture-deck/styles/base.css'`
 
 ### 7.3 Internal rule
 
-- `core/` must not import from `theme-default/`
-- `core/` must depend only on adapter interfaces, never on React Router modules
+1. `core/` must not import from `theme-default/`
+2. Routing behavior must remain internal and hash-based by default
 
 ---
 
@@ -361,10 +345,10 @@ Use conditional exports to keep imports tidy:
 
 These are explicitly out of scope for the MVP:
 
-- Multi device remote control sync (WebSocket or WebRTC)
-- CLI code generation of themes
-- Multi deck discovery across browser profiles
-- Advanced theming tokens
+1. Multi device remote control sync (WebSocket or WebRTC)
+2. CLI code generation of themes
+3. Multi deck discovery across browser profiles
+4. Advanced theming tokens
 
 ---
 
@@ -372,15 +356,14 @@ These are explicitly out of scope for the MVP:
 
 Notes:
 
-- `Slide` receives its content as a component prop
-- Speaker notes are provided via the `notes` prop
-- Framer Motion is used throughout the library for transitions and animations
-- `Deck` receives both a router adapter and a presenter renderer
-- The presenter renderer is responsible for composing presenter UI
+1. `Slide` receives its content as a component prop
+2. Speaker notes are provided via the `notes` prop
+3. Framer Motion is used throughout the library for transitions and animations
+4. `Deck` receives a presenter renderer
+5. The presenter renderer is responsible for composing presenter UI
 
 ```tsx
 import { Deck, Slide } from "overture-deck";
-import { createReactRouterAdapter } from "overture-deck/router/react-router";
 import { DefaultPresenterRenderer } from "overture-deck/components/presenter";
 
 import { Intro } from "./slides/Intro";
@@ -388,13 +371,8 @@ import { Architecture } from "./slides/Architecture";
 import { Demo } from "./slides/Demo";
 
 export default function DeckApp() {
-  const router = createReactRouterAdapter({
-    modes: ["audience", "presenter"],
-    defaultMode: "presenter",
-  });
-
   return (
-    <Deck router={router} presenterRenderer={DefaultPresenterRenderer}>
+    <Deck presenterRenderer={DefaultPresenterRenderer}>
       <Slide
         id="intro"
         component={Intro}
@@ -404,7 +382,7 @@ export default function DeckApp() {
       <Slide
         id="architecture"
         component={Architecture}
-        notes="Explain adapter-based routing and URL-driven state"
+        notes="Explain internal hash routing and URL-driven state"
       />
 
       <Slide id="demo" component={Demo} />
@@ -415,7 +393,7 @@ export default function DeckApp() {
 
 Example URLs when the deck is mounted under `/some-path`:
 
-1. Audience route: `/some-path/audience`
-2. Presenter first slide: `/some-path/presenter/intro`
-3. Presenter with steps: `/some-path/presenter/architecture?step=3`
-4. Print: `/some-path/audience/print`
+1. Audience route: `/some-path#/audience`
+2. Presenter first slide: `/some-path#/presenter/intro`
+3. Presenter with steps: `/some-path#/presenter/architecture?step=3`
+4. Print: `/some-path#/audience/print`

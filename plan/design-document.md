@@ -34,7 +34,8 @@ them, or write themes from scratch.
 1. Core engine
    1. React 19+
    2. TypeScript v5+
-   3. Routing: React Router DOM v7 (default adapter)
+   3. Routing: internal hash router (default), optionally implemented with
+      React Router DOM hash-routing primitives
    4. State sync: BroadcastChannel API (native browser API)
    5. Animation: Framer Motion v12+
 2. Default UI helpers
@@ -82,10 +83,7 @@ The package uses subpath entry points so that consumers can choose what they imp
    1. `import { Deck, DeckOutline, Slide } from "overture-deck"`
 2. Audience helpers
    1. `import { AudienceViewport, AudienceOverlay } from "overture-deck/audience"`
-3. Router adapters
-   1. `import { useReactRouterAdapter } from "overture-deck/router/react-router"`
-   2. `import { DeckRouterAdapter } from "overture-deck/router/types"`
-4. Styles
+3. Styles
    1. `import "overture-deck/styles/base.css"`
    2. `import "overture-deck/styles/ui-dark.css"`
 
@@ -102,7 +100,7 @@ Turborepo coordinates local development between the library and demo apps.
 `apps/minimal` exists to verify the library API while it is being built.
 
 1. It defines a small slide deck in code.
-2. It uses the default router adapter.
+2. It uses the default internal hash router.
 3. It opts into default UI helpers and theme CSS.
 
 ## Styling and theming
@@ -262,27 +260,24 @@ around that hook.
    1. `enteringSlideId`
    2. `enteringSlide` (resolved from the registry)
 
-#### Router adapter
+#### Internal hash router
 
-1. Read route state: `getRouteState()`
+1. Read route state from the hash fragment.
    1. Returns either `{ mode: "audience" }` or
       `{ mode: "presenter", slideId, step }`.
    2. In presenter mode, `useDeck` resolves `slideId` into the active slide.
    3. In audience mode, `useDeck` derives active slide and step from
       synchronized presenter state.
-   4. Keeps parsing rules (path segments vs query params, defaults, coercion
-      like step → number) inside the adapter.
-2. Navigate: `navigate(next, opts?)`
-   1. Presenter mode writes a new URL for `{ mode: "presenter", slideId,
-step }`.
-   2. Audience mode never writes slide and step to the URL.
-   3. Supports `replace`.
-3. Subscribe: `subscribe(listener)`
-   1. Notifies `useDeck` when the location changes.
-   2. Keeps back/forward and manual URL edits in sync.
-4. Build links: `createHref(next)`
-   1. Produces a URL string for either `{ mode: "audience" }` or
-      `{ mode: "presenter", slideId, step }`.
+2. Write route state to the hash fragment.
+   1. Presenter mode writes `#/presenter/:slideId?step=:step`.
+   2. Audience mode writes `#/audience`.
+   3. Supports push and replace behavior.
+3. Subscribe to hash changes.
+   1. Notifies `useDeck` when hash location changes.
+   2. Keeps back/forward and manual hash edits in sync.
+4. Build links for hash routes.
+   1. Produces a URL string for either `#/audience` or
+      `#/presenter/:slideId?step=:step`.
    2. Used for link rendering and copy-to-clipboard style UI.
 
 #### Responsibilities by component
@@ -344,10 +339,10 @@ Transition lifecycle:
 
 1. A navigation action occurs (keyboard, UI, browser history, URL edit,
    broadcast sync).
-2. In presenter mode, the router adapter updates the URL.
+2. In presenter mode, the internal hash router updates the URL hash.
 3. In audience mode, synchronized presenter state updates the active slide and
    step.
-4. `useDeck` reads the next route state via the adapter and resolves slide ids
+4. `useDeck` reads the next route state from the hash and resolves slide ids
    into registry entries in presenter mode.
 5. `useDeck` computes a `DeckTransition` by comparing the previous route-derived
    state to the next route-derived state.
@@ -442,8 +437,8 @@ Future ideas (do not implement for now):
 1. Keyboard navigation
    1. `Deck` attaches a `keydown` listener.
    2. In presenter mode, the listener calls navigation actions from `useDeck`.
-   3. In presenter mode, navigation actions call `router.navigate(...)`.
-   4. `useDeck` updates state by reading route state from the router adapter.
+   3. In presenter mode, navigation actions write the next hash route.
+   4. `useDeck` updates state by reading route state from the hash router.
    5. Rendering and transitions react to route-derived state changes in
       presenter mode and synchronized state changes in audience mode.
    6. The listener ignores key presses when the event target is a text input,
@@ -457,7 +452,7 @@ Future ideas (do not implement for now):
 2. UI navigation
    1. Presenter UI navigation controls call the same navigation actions from
       `useDeck`.
-   2. Those actions call `router.navigate(...)`.
+   2. Those actions write the next hash route.
    3. Rendering and transitions react to changes in the route-derived state.
 
 3. Audience mode behavior
@@ -472,13 +467,10 @@ Example shape:
 ```tsx
 import { Deck, Slide, DeckOutline } from "overture-deck";
 import { AudienceOverlay, AudienceViewport } from "overture-deck/audience";
-import { useReactRouterAdapter } from "overture-deck/router/react-router";
 
 function MyPresentation() {
-  const router = useReactRouterAdapter();
-
   return (
-    <Deck router={router}>
+      <Deck>
       <DeckOutline>
         <Slide id="intro" component={Intro} />
         <Slide id="architecture" component={Architecture} />
@@ -492,8 +484,9 @@ function MyPresentation() {
 }
 ```
 
-Under the hood, `useReactRouterAdapter`:
+Under the hood, the internal hash router:
 
-1. Calls React Router hooks (`useNavigate`, `useLocation`, `useSearchParams`).
-2. Passes their values into `createReactRouterAdapter`.
-3. Returns the adapter object for `<Deck router={...} />`.
+1. Parses presenter and audience state from `window.location.hash`.
+2. Writes hash updates for presenter navigation and audience mode transitions.
+3. Subscribes to hash change events so `useDeck` reacts to browser history and
+   manual hash edits.
