@@ -1,4 +1,4 @@
-# Overture Deck: Design Document
+# Overture Deck: Core Design Document
 
 ## 0. Why this exists
 
@@ -21,13 +21,12 @@ Overture exists to provide a small, type safe engine for:
 
 **Philosophy**: Provide state, synchronization, routing, and presentation UI as
 package exports with clear boundaries. For MVP, keep runtime and UI in
-`packages/core` and defer theme packages to a follow-up change.
+`packages/core`.
 
 ## Overview
 
 1. A headless presentation engine for React.
-2. A theming model based on scoped CSS variables, designed to work with Tailwind
-   CSS and shadcn-ui conventions.
+2. A package-first architecture centered on `packages/core`.
 
 Developers import it into any React project and compose slides using React
 components.
@@ -37,17 +36,15 @@ step progression, presenter and audience modes, and cross-tab synchronization
 without requiring a server.
 
 Slides are fully customizable. Overture does not require a specific slide layout
-or presenter screen design. Apps can use built-in themes, override parts of
-them, or write themes from scratch.
+or presenter screen design.
 
 ## Goals
 
 1. Work as a drop-in library for React projects with TypeScript
-2. Support authoring slides as React components styled with Tailwind CSS and
-   shadcn-ui conventions
-3. Provide built-in themes and allow theme overrides and fully custom themes
-4. Keep slide visuals fully customizable without requiring a specific slide
+2. Keep runtime behavior deterministic across presenter and audience modes
+3. Keep slide visuals fully customizable without requiring a specific slide
    layout system
+4. Expose headless and composable presenter primitives
 5. Support presenter and audience modes with synchronization that does not
    require a server
 6. Provide a deck runtime with predictable navigation and step progression
@@ -66,7 +63,7 @@ them, or write themes from scratch.
 4. URL synchronization and restore on load
 5. Inter-tab sync with leader and follower logic
 6. Presenter mode semantics and timer state
-7. Rendering boundaries for motion and styling scopes
+7. Rendering boundaries for motion and transitions
 
 **Exports**
 
@@ -79,14 +76,6 @@ them, or write themes from scratch.
 4. Runtime hooks: `useDeck`, `useSlide`, `useStep`, `usePresenter`,
    `useBroadcast`
 
-Theme packages are planned for later and are out of scope for this document
-revision.
-
-Slide sizing model:
-
-1. Deck-level default: `<Deck size={{ width: 1280, height: 720 }} />`
-2. Per-slide override via `SlideFrame`
-
 ## Technical stack
 
 1. `packages/core`
@@ -96,11 +85,7 @@ Slide sizing model:
       React Router DOM hash-routing primitives
    4. State sync: BroadcastChannel API (native browser API)
    5. Animation: Framer Motion v12+
-2. Theme packages (later)
-   1. Tailwind CSS v4
-   2. shadcn/ui token conventions (semantic Tailwind utilities backed by CSS
-      variables)
-3. Tooling
+2. Tooling
    1. Turborepo: monorepo management and build system v2+
 
 ## Repository structure
@@ -134,8 +119,7 @@ entry points.
 
 1. `packages/core` provides runtime and UI primitives.
 2. `packages/core` defines stable public entry points (`overture-deck`,
-   `overture-deck/audience`, `overture-deck/presenter`, and styles).
-3. Theme packages are deferred and will be introduced separately.
+   `overture-deck/audience`, and `overture-deck/presenter`).
 
 ### Entry points
 
@@ -147,9 +131,6 @@ The package uses subpath entry points so that consumers can choose what they imp
    1. `import { AudienceViewport } from "overture-deck/audience"`
 3. Presenter helpers
    1. `import { PresenterUI, PresenterControls, TimerDisplay } from "overture-deck/presenter"`
-4. Styles
-   1. `import "overture-deck/styles/base.css"`
-   2. `import "overture-deck/styles/ui-dark.css"`
 
 ### Development workflow
 
@@ -161,8 +142,7 @@ Turborepo coordinates local development between the library and demo apps.
 
 ### Internal rule
 
-1. `packages/core` must not import from theme packages
-2. Routing behavior must remain internal and hash-based by default
+1. Routing behavior must remain internal and hash-based by default
 
 ### Demo app scope
 
@@ -170,114 +150,10 @@ Turborepo coordinates local development between the library and demo apps.
 
 1. It defines a small slide deck in code.
 2. It uses the default internal hash router.
-3. It composes `AudienceViewport` and `PresenterUI` and imports theme CSS.
+3. It composes `AudienceViewport` and `PresenterUI`.
 
-## Styling and theming
-
-### Styling scopes
-
-Overture renders content under two explicit wrapper elements:
-
-1. Slides are rendered under `.overture-slides`.
-2. Overture system UI is rendered under `.overture-ui`.
-
-Both wrappers can use the same Tailwind utilities, but resolve semantic colors
-from different CSS variable values.
-
-Slides are owned by the host application. Overture system UI is owned by the
-library.
-
-### CSS variable contract
-
-Overture uses shadcn-style semantic tokens such as:
-
-1. `--background`, `--foreground`
-2. `--muted`, `--muted-foreground`
-3. `--border`, `--ring`
-4. `--primary`, `--primary-foreground`
-5. `--radius`
-
-The library does not set tokens on `:root`. Token values are scoped under
-`.overture-ui` and optionally under `.overture-slides`.
-
-### CSS delivery
-
-The package ships CSS files that the host can import:
-
-1. `overture-deck/styles/base.css`
-   1. Defines the scope wrapper classes.
-   2. Defines the portal target element used by system UI.
-2. `overture-deck/styles/ui-dark.css`
-3. `overture-deck/styles/ui-light.css`
-4. `overture-deck/styles/slides-default.css`
-
-Host apps can import a base file and one or more theme files.
-
-Example:
-
-```tsx
-import "overture-deck/styles/base.css";
-import "overture-deck/styles/ui-dark.css";
-```
-
-### Portal target for system UI
-
-Some UI primitives render their floating layers using a portal (for example:
-popovers, dialogs, tooltips).
-
-If those layers are portaled outside `.overture-ui`, they stop inheriting
-`.overture-ui` token values.
-
-To keep system UI theming consistent, `Deck` renders a portal target element
-inside `.overture-ui`. System UI code should portal into that element.
-
-Example shape:
-
-```tsx
-function Deck(props: DeckProps) {
-  return (
-    <div className="overture-root">
-      <div className={"overture-slides " + (props.slidesClassName ?? "")}>
-        {/* ... */}
-      </div>
-      <div className={"overture-ui " + (props.uiClassName ?? "")}>
-        <div data-overture-ui-portal />
-        {props.children}
-      </div>
-    </div>
-  );
-}
-```
-
-System UI helpers can expose a hook that returns the portal target element so
-that portaled UI can resolve tokens consistently.
-
-### Tailwind and shadcn-ui dependency boundary
-
-1. `packages/core` does not require Tailwind or shadcn-ui.
-2. Theme packages are designed for Tailwind + shadcn-ui semantics.
-3. Host apps without Tailwind can still use the runtime by writing their own UI
-   components and styling.
-
-### `slidesClassName`
-
-`slidesClassName` allows the host app to apply a modifier class to the
-`.overture-slides` wrapper without adding an extra wrapper element.
-
-Use cases:
-
-1. Opt into a packaged slide theme.
-2. Apply organization-specific slide scoping styles.
-3. Toggle print or recording styles for slides.
-
-Example:
-
-```tsx
-<Deck slidesClassName="overture-slides--my-theme">
-  <AudienceViewport />
-  <PresenterUI />
-</Deck>
-```
+Styling, themes, CSS tokens, and Tailwind integration are documented in
+`plan/styling-and-theming.md`.
 
 ## Overture Engine
 
@@ -379,17 +255,14 @@ AudienceViewport
 1. Render slide content for the audience view.
 2. Render slide transitions.
 3. Render only slide content.
-4. Render inside the `.overture-slides` styling scope.
-5. Not impose styling beyond what is required to lay out and transition slides.
-6. Render what was passed to `Slide.component`.
+4. Not impose layout decisions beyond what is required for transitions.
+5. Render what was passed to `Slide.component`.
 
 PresenterUI
 
 1. Render presenter mode controls and presenter-only runtime information.
-2. Render inside the `.overture-ui` styling scope.
-3. Not render slide content.
-4. Not participate in slide transitions by default.
-5. Portal floating layers into the Overture UI portal target.
+2. Not render slide content.
+3. Not participate in slide transitions by default.
 
 #### Rendering model
 
@@ -572,9 +445,7 @@ Chosen package name: `overture-deck`.
 ## Open questions for later
 
 1. Multi-device remote control sync (WebSocket or WebRTC)
-2. CLI code generation of themes
-3. Multi-deck discovery across browser profiles
-4. Advanced theming tokens
+2. Multi-deck discovery across browser profiles
 
 ## Appendix: API sketch
 
