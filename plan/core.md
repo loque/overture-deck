@@ -7,7 +7,7 @@ looks good out of the box. Overture targets a different problem: teams who want
 to bring their own UI and slide patterns, but need the hard parts to be correct
 and reusable.
 
-Overture exists to provide a small, type safe engine for:
+Overture exists to provide a small, type safe core for:
 
 1. Declarative slide registration without a manifest
 2. Deep linking and restore on reload
@@ -25,13 +25,13 @@ package exports with clear boundaries. For MVP, keep runtime and UI in
 
 ## Overview
 
-1. A headless presentation engine for React.
+1. A headless presentation core for React.
 2. A package-first architecture centered on `packages/core`.
 
 Developers import it into any React project and compose slides using React
 components.
 
-The engine is responsible for the deck runtime: slide sequencing, navigation,
+The core is responsible for the deck runtime: slide sequencing, navigation,
 step progression, presenter and audience modes, and cross-tab synchronization
 without requiring a server.
 
@@ -125,7 +125,7 @@ entry points.
 
 The package uses subpath entry points so that consumers can choose what they import.
 
-1. Main engine API
+1. Main core API
    1. `import { Deck, DeckOutline, Slide, SpeakerNotes } from "overture-deck"`
 2. Audience helpers
    1. `import { AudienceViewport } from "overture-deck/audience"`
@@ -155,7 +155,7 @@ Turborepo coordinates local development between the library and demo apps.
 Styling, themes, CSS tokens, and Tailwind integration are documented in
 `plan/styling-and-theming.md`.
 
-## Overture Engine
+## Overture Core
 
 ### Capabilities
 
@@ -230,7 +230,7 @@ around that hook.
 Deck
 
 1. Provide deck context to descendants.
-2. Call `useDeck` to build the engine state from declared slides.
+2. Call `useDeck` to build the core state from declared slides.
 3. Render two separate subtrees:
    1. Slide content subtree: renders the active slide's `component`.
    2. Overture UI subtree: renders system UI (presenter controls).
@@ -266,14 +266,14 @@ PresenterUI
 
 #### Rendering model
 
-The engine can render more than one slide during navigation (for example,
+The core can render more than one slide during navigation (for example,
 outgoing + incoming). The active slide is still selected by `id`.
 
 This keeps slide transitions possible without changing how slides are declared.
 
 #### Transitions
 
-Overture does not animate slides directly. The engine emits a `DeckTransition`
+Overture does not animate slides directly. The core emits a `DeckTransition`
 value that describes the navigation that occurred. `AudienceViewport` decides
 how to render transitions using Framer Motion.
 
